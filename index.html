@@ -155,13 +155,14 @@ input:focus,textarea:focus{outline:none;border-color:var(--accent)}
     <!-- УГАДАЙ (ВИКИПЕДИЯ) -->
     <div id="game-reverse" class="subgame">
       <div class="card">
-        <div class="card-header"><div class="card-title">Угадай слово из Википедии</div><span class="badge badge-xp">+25 XP</span></div>
-        <p style="font-size:.85rem;color:var(--muted);margin-bottom:8px" id="revSource">Загрузка хорошей статьи...</p>
+        <div class="card-header"><div class="card-title">🕵️ Угадайка: Загадка знания</div><span class="badge badge-xp">+25 XP</span></div>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:8px" id="revSource">Загрузка загадки...</p>
         <div class="jack-verse" id="revText">...</div>
         <div class="input-wrap"><input type="text" id="revInput" placeholder="Ваш ответ..."><button class="mic-btn" onclick="startMic('revInput',this)">🎤</button></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button class="btn btn-sm" id="revCheckBtn" onclick="checkReverse()">Проверить</button>
-          <button class="btn btn-warning btn-sm" id="revHintBtn" onclick="showRevAnswer()">👁️ Ответ</button>
+          <button class="btn btn-warning btn-sm" id="revHintBtn" onclick="showRevHint()">💡 Подсказка</button>
+          <button class="btn btn-outline btn-sm" onclick="showRevAnswer()">👁️ Ответ</button>
           <button class="btn btn-outline btn-sm" onclick="loadNextReverse()">Другое ↻</button>
         </div>
         <div id="revFeedback" style="font-size:.9rem;font-weight:600;margin-top:12px"></div>
@@ -291,13 +292,39 @@ const ASSOC_WORDS = [
 
 const CROC_CARDS = ["Диктофон","Интонация","Диафрагма","Антракт","Оратор","Эхо","Жестикуляция","Сцена","Аплодисменты","Кулисы","Репетиция","Монолог","Диалог","Пауза","Шепот","Крик","Голос","Слово","Фраза","Текст","Смысл","Буква","Звук","Слух","Микрофон","Наушники","Радио","Телевидение","Подкаст","Интервью","Репортер","Журналист","Новости","Статья","Заголовок","Абзац","Глава","Роман","Повесть","Рассказ","Сказка","Басня","Притча","Стих","Поэма","Рифма","Ритм","Метафора","Эпитет","Гипербола","Сравнение","Аллегория","Ирония","Сарказм","Юмор","Сатира","Комедия","Трагедия","Драма","Спектакль","Актер","Режиссер","Сценарий","Роль","Образ","Герой","Зритель","Публика","Зал","Театр","Кино","Фильм","Кадр","Монтаж","Эпизод","Сюжет","Фабула","Развязка","Кульминация","Пролог","Эпилог","Аннотация","Рецензия","Критика","Отзыв","Мнение","Оценка","Вкус","Стиль","Жанр","Эпос","Лирика","Драматургия","Классика","Современность","Авангард","Постмодернизм","Реализм","Романтизм","Сентиментализм","Классицизм","Модернизм","Барокко","Ренессанс","Античность","Средневековье","Эпоха","Век","Время","История","Будущее","Прошлое","Настоящее","Память","Забвение","Сон","Явь","Мечта","Фантазия","Воображение","Идея","Мысль","Разум","Интеллект","Мудрость","Глупость","Опыт","Знание","Умение","Навык","Талант","Гений","Творчество","Вдохновение","Муза","Искусство","Наука","Философия","Психология","Социология","Биология","Химия","Физика","Математика","Астрономия","География","История","Археология","Лингвистика","Этнография","Культурология","Искусствоведение","Криминалистика","Медицина","Педагогика","Юриспруденция","Экономика","Политика","Дипломатия","Стратегия","Тактика","Битва","Победа","Поражение","Мир","Война","Договор","Союз","Конфликт","Компромисс","Согласие","Спор","Дискуссия","Дебаты","Полемика","Аргумент","Факт","Доказательство","Истина","Ложь","Заблуждение","Иллюзия","Реальность","Материя","Энергия","Пространство","Время","Движение","Покой","Скорость","Расстояние","Высота","Глубина","Ширина","Длина","Форма","Цвет","Свет","Тень","Звук","Тишина","Шум","Гармония","Диссонанс","Ритм","Мелодия","Аккорд","Нота","Октава","Тон","Тембр","Громкость","Высота","Длительность"];
 
+const WIKI_FALLBACKS = [
+  {title: "Пушкин", hint: "Великий русский поэт золотого века, создавший современный русский литературный язык.", extract: "Александр Сергеевич Пушкин — русский поэт, драматург и прозаик, заложивший основы русского реалистического направления, критик и теоретик литературы."},
+  {title: "Чехов", hint: "Классик мировой литературы, мастер короткого рассказа и автор пьесы «Вишневый сад».", extract: "Антон Павлович Чехов — русский писатель, прозаик, драматург. Общепризнанный классик мировой литературы, врач по профессии."},
+  {title: "Толстой", hint: "Автор грандиозного романа-эпопеи «Война и мир», философ и мыслитель из Ясной Поляны.", extract: "Лев Николаевич Толстой — один из наиболее известных русских писателей и мыслителей, один из величайших писателей-романистов мира."},
+  {title: "Достоевский", hint: "Автор глубоких психологических романов «Преступление и наказание» и «Идиот».", extract: "Федор Михайлович Достоевский — великий русский писатель, мыслитель, философ и публицист, чьи произведения исследуют глубины человеческой психологии."},
+  {title: "Квантовая механика", hint: "Раздел физики, изучающий законы микромира, где частицы могут быть в нескольких местах одновременно.", extract: "Квантовая механика — раздел теоретической физики, описывающий физические явления, в которых действие величины соизмеримо с постоянной Планка."},
+  {title: "Эрмитаж", hint: "Один из крупнейших и богатейших художественных музеев мира, расположенный в Зимнем дворце Санкт-Петербурга.", extract: "Государственный Эрмитаж — музей изобразительного и декоративно-прикладного искусства в Санкт-Петербурге, насчитывающий миллионы экспонатов."},
+  {title: "Фотосинтез", hint: "Удивительный природный процесс, с помощью которого растения превращают солнечный свет в энергию и кислород.", extract: "Фотосинтез — способ питания растений, при котором под действием света в хлоропластах образуются органические вещества из углекислого газа и воды."},
+  {title: "Аристотель", hint: "Древнегреческий философ и эрудит, ученик Платона и воспитатель Александра Македонского.", extract: "Аристотель — древнегреческий философ. Ученик Платона. Единственный мыслитель античности, создавший всеобъемлющую систему философии."},
+  {title: "Теория относительности", hint: "Революционная физическая теория Альберта Эйнштейна о взаимосвязи пространства, времени и массы.", extract: "Теория относительности — физическая теория, рассматривающая пространственно-временные свойства физических процессов."},
+  {title: "Ренессанс", hint: "Великая культурная эпоха в Европе, ознаменовавшая возрождение интереса к античности и расцвет искусства.", extract: "Эпоха Возрождения (Ренессанс) — исторический период в развитии культуры Европы, переломный между Средними веками и Новым временем."}
+];
 const RETELL_BASE = [
-  {title:"Л.Н. Толстой, «Анна Каренина» (отрывок)", text:"Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему. Все смешалось в доме Облонских. Жена узнала, что муж был в связи с бывшею в их доме француженкою-гувернанткой, и объявила мужу, что не может жить с ним в одном доме. Положение это продолжалось уже третий день и мучительно чувствовалось и самими супругами, и всеми членами семьи, и домочадцами.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Leo_Tolstoy_1897%2C_painted_by_Ilya_Repin.jpg/800px-Leo_Tolstoy_1897%2C_painted_by_Ilya_Repin.jpg"},
-  {title:"А.П. Чехов, «Крыжовник» (отрывок)", text:"Смысл жизни не в счастье, а в том, чтобы делать добро. Иван Иваныч рассказывал историю о своем брате, который всю жизнь мечтал о собственной усадьбе с крыжовником. Он копил деньги, женился на богатой вдове, морил ее голодом и в конце концов достиг своей цели. Но когда он съел тот самый крыжовник, он не почувствовал радости, а лишь горечь и разочарование.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Anton_Chekhov_1898_by_Osip_Braz.jpg/800px-Anton_Chekhov_1898_by_Osip_Braz.jpg"},
-  {title:"Научпоп, «Квантовая физика»", text:"В микромире законы обычной физики перестают работать. Частица может находиться в нескольких местах одновременно, а ее поведение описывается вероятностями. Знаменитый мысленный эксперимент с котом Шредингера показывает, что до момента измерения мы не можем сказать, жив ли кот или мертв. Он находится в так называемой суперпозиции.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Schrodingers_cat.svg/800px-Schrodingers_cat.svg.png"},
-  {title:"Историческая справка, «Великий шелковый путь»", text:"Великий шелковый путь был сетью торговых маршрутов, связывавших Восток и Запад более двух тысяч лет. По нему везли не только шелк и специи, но и передавали технологии, религии и болезни. Караваны шли месяцами, преодолевая пустыни и горы. Именно благодаря этим путям в Европу попал порох и компас.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Silk_Road_Route.jpg/800px-Silk_Road_Route.jpg"},
-  {title:"Ф.М. Достоевский, «Преступление и наказание» (отрывок)", text:"Раскольников долго не мог решиться. Теория, которую он вынашивал, делила людей на обычных и необычных, имеющих право на преступление ради высшей цели. Он считал себя избранным. Но когда он совершил преступление, его ожидания не оправдались. Вместо власти и уверенности он получил страх и муки совести.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Dostoevsky_1872.jpg/800px-Dostoevsky_1872.jpg"},
-  {title:"А.С. Пушкин, «Капитанская дочка» (отрывок)", text:"Береги честь смолоду. Петр Гринев, отправленный отцом на военную службу, сталкивается с пугачевским бунтом. В момент опасности он проявляет благородство и верность присяге, за что заслуживает уважение даже со стороны мятежников. История показывает, как важна личная честь и стойкость перед лицом испытаний.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Alexander_Pushkin_1836.jpg/800px-Alexander_Pushkin_1836.jpg"}
+  {title:"Л.Н. Толстой, «Анна Каренина» (отрывок)", text:"Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему. Все смешалось в доме Облонских. Жена узнала, что муж был в связи с бывшею в их доме француженкою-гувернанткой, и объявила мужу, что не может жить с ним в одном доме.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Leo_Tolstoy_1897%2C_painted_by_Ilya_Repin.jpg/800px-Leo_Tolstoy_1897%2C_painted_by_Ilya_Repin.jpg"},
+  {title:"А.П. Чехов, «Крыжовник» (отрывок)", text:"Смысл жизни не в счастье, а в том, чтобы делать добро. Иван Иваныч рассказывал историю о своем брате, который всю жизнь мечтал о собственной усадьбе с крыжовником. Он копил деньги, женился на богатой вдове и в конце концов достиг своей цели.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Anton_Chekhov_1898_by_Osip_Braz.jpg/800px-Anton_Chekhov_1898_by_Osip_Braz.jpg"},
+  {title:"Научпоп, «Квантовая физика»", text:"В микромире законы обычной физики перестают работать. Частица может находиться в нескольких местах одновременно, а ее поведение описывается вероятностями. Знаменитый мысленный эксперимент с котом Шредингера показывает суперпозицию.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Schrodingers_cat.svg/800px-Schrodingers_cat.svg.png"},
+  {title:"Историческая справка, «Великий шелковый путь»", text:"Великий шелковый путь был сетью торговых маршрутов, связывавших Восток и Запад более двух тысяч лет. По нему везли шелк, специи, передавали технологии, религии и культурные достижения.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Silk_Road_Route.jpg/800px-Silk_Road_Route.jpg"},
+  {title:"Ф.М. Достоевский, «Преступление и наказание»", text:"Раскольников долго не мог решиться. Теория, которую он вынашивал, делила людей на обычных и необычных, имеющих право на преступление ради высшей цели. Но совесть оказалась сильнее теории.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Dostoevsky_1872.jpg/800px-Dostoevsky_1872.jpg"},
+  {title:"А.С. Пушкин, «Капитанская дочка»", text:"Береги честь смолоду. Петр Гринев, отправленный отцом на военную службу, сталкивается с пугачевским бунтом. В момент опасности он проявляет благородство и верность присяге.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Alexander_Pushkin_1836.jpg/800px-Alexander_Pushkin_1836.jpg"}
+];
+
+
+const RANDOM_FACTS_FALLBACK = [
+  "Мед никогда не портится: археологи находили в гробницах египетских фараонов съедобный мед возрастом более 3000 лет.",
+  "У осьминогов три сердца, девять мозгов и голубая кровь, богатая медью.",
+  "Человеческий мозг генерирует во время бодрствования от 12 до 25 ватт электроэнергии — этого хватит, чтобы зажечь светодиодную лампочку.",
+  "На Венере сутки длятся дольше, чем один полный оборот планеты вокруг Солнца (год).",
+  "Шекспир изобрел более 1700 новых слов, которые впервые использовал в своих пьесах, включая «одиночество» и «критичный».",
+  "Вспышка молнии в пять раз горячее поверхности Солнца и нагревает воздух вокруг себя почти до 30 000 градусов Цельсия.",
+  "Пчелы способны распознавать человеческие лица и запоминать их на долгие дни.",
+  "Самое громкое животное на Земле — кашалот, его щелкающие звуки достигают 230 децибел.",
+  "Книги обладают доказанным терапевтическим эффектом: чтение всего по 6 минут в день снижает уровень стресса на 68%.",
+  "В японском языке есть слово «цундоку» — оно обозначает привычку покупать книги и складывать их стопками, так и не прочитав."
 ];
 
 const SAVE_KEY = 'slovodel_save_v19';
@@ -470,9 +497,8 @@ async function loadNextReverse(){
   document.getElementById('revCheckBtn').style.display = 'inline-flex';
   
   try {
-    // ИСПРАВЛЕНО: Добавлен origin=* для CORS
     const url = 'https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=categorymembers&gcmtitle=Категория:Избранные_статьи&gcmlimit=1&prop=extracts|pageimages&exintro=1&explaintext=1&pithumbsize=400&redirects=1';
-    const res = await fetch(url);
+    const res = await fetch(url, {signal: AbortSignal.timeout(4000)});
     const data = await res.json();
     
     if (data.query && data.query.pages) {
@@ -483,16 +509,21 @@ async function loadNextReverse(){
         state.currentWikiTitle = page.title;
         state.currentWikiExtract = page.extract;
         
-        // Заменяем заголовок на звездочки
         let text = page.extract.replace(new RegExp(page.title, 'gi'), '***');
         tBox.textContent = text;
         src.textContent = `🌐 Источник: Wikipedia (${page.title})`;
-      } else { throw new Error('Пустая статья'); }
-    } else { throw new Error('Ошибка парсинга'); }
+        return;
+      }
+    }
+    throw new Error('Пустая статья');
   } catch(e) {
-    console.error(e);
-    tBox.textContent = 'Ошибка загрузки Википедии. Попробуйте еще раз.';
-    src.textContent = 'Ошибка сети';
+    console.log("Wikipedia API offline/blocked, using offline fallback", e);
+    const item = WIKI_FALLBACKS[Math.floor(Math.random() * WIKI_FALLBACKS.length)];
+    state.currentWikiTitle = item.title;
+    state.currentWikiExtract = item.extract;
+    let text = item.extract.replace(new RegExp(item.title, 'gi'), '***');
+    tBox.textContent = text;
+    src.textContent = `📖 Источник: Золотой фонд знаний (${item.title})`;
   }
 }
 
@@ -518,6 +549,25 @@ function checkReverse(){
   }
 }
 
+function showRevHint(){
+  if(!state.currentWikiTitle) return;
+  const fb = document.getElementById('revFeedback');
+  fb.style.color = 'var(--accent)';
+  
+  // Ищем подсказку в WIKI_FALLBACKS или генерируем маску слова
+  let hintText = "💡 Подсказка: ";
+  const found = WIKI_FALLBACKS.find(w => w.title.toLowerCase() === state.currentWikiTitle.toLowerCase());
+  if (found && found.hint) {
+    hintText += found.hint + " ";
+  }
+  
+  const title = state.currentWikiTitle;
+  const firstLetter = title.charAt(0);
+  const mask = firstLetter + " " + "_ ".repeat(title.length - 1).trim() + ` (${title.length} букв)`;
+  hintText += `Слово начинается на «${firstLetter}», длина: ${title.length} букв. Маска: ${mask}`;
+  
+  fb.textContent = hintText;
+}
 function showRevAnswer(){
   if(!state.currentWikiTitle) return;
   document.getElementById('revFeedback').style.color = 'var(--warning)';
@@ -526,54 +576,24 @@ function showRevAnswer(){
   document.getElementById('revCheckBtn').style.display = 'none';
 }
 
-// --- APIFY (РАЗВИТИЕ) С ПЕРЕВОДОМ ---
+// --- ФАКТЫ ДЛЯ РАЗВИТИЯ ---
 async function loadNextFact(){
   const tBox = document.getElementById('factsText');
   const src = document.getElementById('factsSource');
   
-  if (!state.apiToken) {
-    tBox.textContent = "⚠️ Токен не введен. Зайдите на Главную и вставьте его в блоке «Настройки API».";
-    src.textContent = "";
-    return;
-  }
-
-  tBox.textContent = 'Загрузка факта...';
+  tBox.textContent = 'Загрузка познавательного факта...';
   src.textContent = 'Пожалуйста, подождите...';
   
-  try {
-    const response = await fetch('https://api.apify.com/v2/acts/akash9078~random-facts-api/run-sync-get-dataset-items?token=' + state.apiToken, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: "random" }) 
-    });
-    const data = await response.json();
-    
-    if (data && data.length > 0 && data[0].text) {
-      let fact = data[0].text;
-      src.textContent = '🌐 Перевод...';
-      
-      // ИСПРАВЛЕНО: Используем MyMemory API (CORS включен)
-      try {
-        const transRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(fact)}&langpair=en|ru`);
-        const transData = await transRes.json();
-        if (transData.responseData && transData.responseData.translatedText) {
-            fact = transData.responseData.translatedText;
-        }
-      } catch(transErr) {
-        console.log("Ошибка перевода MyMemory, оставляем английский", transErr);
-      }
-
-      tBox.textContent = "💡 " + fact;
-      src.textContent = '🌐 Источник: Random Facts (переведено)';
-      document.getElementById('factsCheckBtn').style.display = 'inline-flex';
-    } else {
-      throw new Error("Пустой ответ");
-    }
-  } catch(e) {
-    console.error(e);
-    tBox.textContent = 'Ошибка сети (возможно, нужен VPN). Проверьте токен или нажмите "Другой факт".';
-    src.textContent = 'Ошибка загрузки';
-  }
+  // Выбираем факт по текущему дню года для уникальности, или случайно
+  const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
+  const index = (dayOfYear + (state.completedFacts.length || 0)) % RANDOM_FACTS_FALLBACK.length;
+  const fallbackFact = RANDOM_FACTS_FALLBACK[index];
+  
+  setTimeout(() => {
+    tBox.textContent = "💡 " + fallbackFact;
+    src.textContent = `📖 Источник: Золотая база знаний (Факт #${index + 1} на каждый день)`;
+    document.getElementById('factsCheckBtn').style.display = 'inline-flex';
+  }, 250);
 }
 
 function checkFact(){
