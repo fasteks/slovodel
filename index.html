@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>СловоДел RPG v18</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card-done:#141c2b;--accent:#38bdf8;--success:#22c55e;--success-bg:rgba(34,197,94,.14);--warning:#f59e0b;--danger:#ef4444;--text:#f8fafc;--muted:#94a3b8;--border:#334155;--gold:#fbbf24}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg);color:var(--text);padding-bottom:30px;line-height:1.5}
+.header{background:linear-gradient(135deg,#1e293b,#0f172a);padding:16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.app-title{font-size:1.2rem;font-weight:800;color:var(--accent);user-select:none}
+.streak-badge{background:rgba(245,158,11,.15);color:var(--warning);padding:4px 10px;border-radius:20px;font-weight:700;font-size:.85rem;border:1px solid rgba(245,158,11,.3)}
+.xp-container{background:#0b1120;border-radius:10px;padding:8px 12px;border:1px solid var(--border)}
+.xp-info{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:5px}
+.xp-rank{color:var(--text);font-weight:700}
+.xp-bar-bg{height:8px;background:#1e293b;border-radius:4px;overflow:hidden}
+.xp-bar-fill{height:100%;background:linear-gradient(90deg,#38bdf8,#818cf8);width:0;transition:width .4s}
+.nav-tabs{display:flex;overflow-x:auto;gap:8px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--border);scrollbar-width:none}
+.nav-tabs::-webkit-scrollbar{display:none}
+.tab-btn{background:var(--card);color:var(--muted);border:1px solid var(--border);padding:8px 14px;border-radius:12px;font-size:.85rem;font-weight:600;white-space:nowrap;cursor:pointer;transition:.2s}
+.tab-btn.active{background:var(--accent);color:#0f172a;border-color:var(--accent)}
+.container{max-width:680px;margin:0 auto;padding:16px}
+.section{display:none}.section.active{display:block;animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:0 4px 12px rgba(0,0,0,.15);transition:.25s}
+.card.available{border-color:var(--accent);box-shadow:0 0 0 1px rgba(56,189,248,.2)}
+.card.done{background:var(--card-done);border-color:#1e293b;opacity:.72;box-shadow:none}
+.card.done .card-title{color:var(--muted)}.card.done p{color:#64748b}
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:10px}
+.card-title{font-size:1.05rem;font-weight:700}
+.badge{font-size:.75rem;padding:3px 8px;border-radius:8px;font-weight:600;background:#334155;color:var(--accent)}
+.badge-xp{background:rgba(34,197,94,.15);color:var(--success)}
+.badge-done{background:var(--success-bg);color:var(--success)}
+.btn{background:linear-gradient(135deg,#38bdf8,#0ea5e9);color:#0f172a;border:none;padding:14px 20px;border-radius:14px;font-weight:700;font-size:1rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.1s;box-shadow:0 4px 14px rgba(56,189,248,.25);min-height:48px}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-success{background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;box-shadow:0 4px 14px rgba(34,197,94,.25)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);box-shadow:none}
+.btn-warning{background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a}
+.btn-sm{padding:10px 16px;font-size:.9rem;min-height:40px}.btn-full{width:100%}.btn-lg{padding:16px 24px;font-size:1.1rem}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.btn-row .btn-start{flex:0 0 40%}
+.btn-row .btn-do{flex:1}
+.jack-verse{background:#0b1120;padding:16px;border-radius:12px;margin:12px 0;font-size:1rem;line-height:1.7;color:#e2e8f0;white-space:pre-line;border-left:4px solid var(--accent);min-height:80px}
+.jack-dots{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.jack-dot{width:28px;height:28px;border-radius:50%;background:#1e293b;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--muted)}
+.jack-dot.done{background:var(--success);border-color:var(--success);color:#052e16;font-weight:700}
+.jack-dot.current{background:var(--accent);border-color:var(--accent);color:#0f172a;font-weight:700}
+.jack-dot.locked{opacity:.4}
+input[type=text],textarea{width:100%;background:#0b1120;border:1px solid var(--border);color:var(--text);padding:14px 16px;border-radius:12px;font-size:1rem;margin-top:6px;margin-bottom:12px;min-height:48px}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.input-wrap{position:relative}
+.input-wrap input,.input-wrap textarea{padding-right:50px}
+.mic-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:#334155;border:none;color:var(--accent);width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.mic-btn.recording{background:var(--danger);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.blur-text{filter:blur(8px);user-select:none;transition:filter .3s}
+.toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:var(--success);color:#052e16;font-weight:700;padding:12px 20px;border-radius:30px;box-shadow:0 6px 20px rgba(0,0,0,.4);z-index:100;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90vw;text-align:center;font-size:.95rem}
+.toast.show{opacity:1}.toast.warn{background:var(--warning)}
+.daily-ring-wrap{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.daily-ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--success) 0%,#1e293b 0%);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;position:relative}
+.daily-ring::before{content:'';position:absolute;inset:8px;border-radius:50%;background:var(--card)}
+.daily-ring span{position:relative;z-index:1}
+.twister-box{background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(129,140,248,.12));border:1px solid rgba(56,189,248,.35);border-radius:16px;padding:16px;margin-bottom:16px}
+.twister-box.done{opacity:.6;border-color:var(--border)}
+.twister-text{font-size:1.2rem;font-weight:700;margin:12px 0;line-height:1.6}
+.assoc-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
+.assoc-field{display:flex;align-items:center;gap:10px}
+.assoc-num{width:28px;font-size:.9rem;color:var(--muted);text-align:center;flex-shrink:0;font-weight:600}
+.assoc-field .input-wrap{flex:1}
+.assoc-field input{margin:0}
+.avatar-box{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#0b1120;border-radius:16px;border:1px solid var(--border);margin-bottom:16px}
+.avatar-icon{font-size:5rem;margin-bottom:12px;filter:drop-shadow(0 0 12px var(--accent))}
+.achievements-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:12px}
+.ach-item{background:#0b1120;border:1px solid var(--border);border-radius:14px;padding:12px;text-align:center;opacity:.4;transition:.3s}
+.ach-item.unlocked{opacity:1;border-color:var(--gold);background:rgba(251,191,36,.1);box-shadow:0 0 12px rgba(251,191,36,.2)}
+.ach-icon{font-size:1.8rem;margin-bottom:6px}
+.ach-name{font-size:.75rem;color:var(--muted);line-height:1.3}
+.ach-item.unlocked .ach-name{color:var(--gold);font-weight:600}
+.game-tab-btn{flex:1;padding:12px 8px;font-size:.85rem;font-weight:600;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:.2s;text-align:center}
+.game-tab-btn.active{background:var(--accent);color:#0f172a;border-color:var(--accent)}
+.img-container{width:100%;height:180px;background:#1e293b;border-radius:12px;margin-bottom:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.9rem}
+.img-container img{width:100%;height:100%;object-fit:cover}
+</style>
+</head>
+<body>
+<div id="toast" class="toast">+50 XP!</div>
+<div class="header">
+  <div class="top-row">
+    <div class="app-title">🎙️ СловоДел RPG v18</div>
+    <div class="streak-badge" id="streakBadge">🔥 0 дн.</div>
+  </div>
+  <div class="xp-container">
+    <div class="xp-info"><span class="xp-rank" id="rankLabel">Ур. 1 • Тихий Наблюдатель</span><span id="xpText">0 / 100 XP</span></div>
+    <div class="xp-bar-bg"><div class="xp-bar-fill" id="xpBar"></div></div>
+  </div>
+</div>
+<div class="nav-tabs" id="navTabs"></div>
+<div class="container">
+  <div id="sec-home" class="section active">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🏠 Сегодняшний прогресс</div><span class="badge badge-xp" id="dailyCountBadge">0 / 0</span></div>
+      <div class="daily-ring-wrap">
+        <div class="daily-ring" id="dailyRing"><span id="dailyRingText">0%</span></div>
+        <div style="font-size:.9rem;color:var(--muted)">Выполните все задания дня для бонуса <b style="color:var(--success)">+50 XP</b>.</div>
+      </div>
+      <div id="dailySummaryList" style="font-size:.9rem;display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">👤 Аватар и достижения</div></div>
+      <div class="avatar-box">
+        <div class="avatar-icon" id="avatarIcon">🥚</div>
+        <div style="font-weight:700;color:var(--accent);font-size:1.1rem" id="avatarName">Новичок</div>
+      </div>
+      <div class="achievements-grid" id="achievementsGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">⚙️ Настройки API</div></div>
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px;">
+        Вставьте ваш токен Apify для вкладки «Развитие».
+      </p>
+      <div class="input-wrap" style="margin-bottom:8px;">
+        <input type="text" id="tokenInput" placeholder="apify_api_...">
+      </div>
+      <button class="btn btn-sm btn-full" onclick="saveToken()">Сохранить токен</button>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">💾 Резервная копия</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" onclick="exportData()">⬇️ Скачать сейв</button>
+        <label class="btn btn-outline btn-sm" style="cursor:pointer">⬆️ Загрузить<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+      </div>
+    </div>
+  </div>
+  <div id="sec-gym" class="section">
+    <div class="twister-box" id="twisterBox">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="badge">🗣️ Скороговорка дня</span><button class="btn btn-outline btn-sm" onclick="nextTwister()">Другая ↻</button></div>
+      <div class="twister-text" id="twisterText"></div>
+      <button class="btn btn-success btn-sm btn-full" style="margin-top:10px" id="twisterDoneBtn" onclick="completeTwister()">✅ Отработал чисто (+20 XP)</button>
+    </div>
+    <div id="gymList"></div>
+  </div>
+  <div id="sec-games" class="section">
+    <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">
+      <button class="game-tab-btn active" onclick="switchGameSub('reverse',this)">🕵️ Угадай</button>
+      <button class="game-tab-btn" onclick="switchGameSub('facts',this)">🌍 Развитие</button>
+      <button class="game-tab-btn" onclick="switchGameSub('assoc',this)">🧠 Ассоциации</button>
+      <button class="game-tab-btn" onclick="switchGameSub('letter',this)">🔤 Буква</button>
+      <button class="game-tab-btn" onclick="switchGameSub('retell',this)">📖 Пересказ</button>
+      <button class="game-tab-btn" onclick="switchGameSub('croc',this)">🐊 Крокодил</button>
+    </div>
+    
+    <!-- УГАДАЙ (ВИКИПЕДИЯ) -->
+    <div id="game-reverse" class="subgame">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Угадай слово из Википедии</div><span class="badge badge-xp">+25 XP</span></div>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:8px" id="revSource">Загрузка хорошей статьи...</p>
+        <div class="jack-verse" id="revText">...</div>
+        <div class="input-wrap"><input type="text" id="revInput" placeholder="Ваш ответ..."><button class="mic-btn" onclick="startMic('revInput',this)">🎤</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-sm" id="revCheckBtn" onclick="checkReverse()">Проверить</button>
+          <button class="btn btn-warning btn-sm" id="revHintBtn" onclick="showRevAnswer()">👁️ Ответ</button>
+          <button class="btn btn-outline btn-sm" onclick="loadNextReverse()">Другое ↻</button>
+        </div>
+        <div id="revFeedback" style="font-size:.9rem;font-weight:600;margin-top:12px"></div>
+        <div id="revDefinition" style="font-size:.85rem;color:var(--muted);margin-top:6px"></div>
+      </div>
+    </div>
+
+    <!-- РАЗВИТИЕ (APIFY) -->
+    <div id="game-facts" class="subgame" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Факт для общего развития</div><span class="badge badge-xp">+20 XP</span></div>
+        <p style="font-size:.85rem;color:var(--muted);margin-bottom:8px" id="factsSource">Загрузка факта...</p>
+        <div class="jack-verse" id="factsText">...</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-sm btn-success" id="factsCheckBtn" onclick="checkFact()">✅ Прочитал (+20 XP)</button>
+          <button class="btn btn-outline btn-sm" onclick="loadNextFact()">Другой факт ↻</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- АССОЦИАЦИИ -->
+    <div id="game-assoc" class="subgame" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Ассоциации к слову</div><span class="badge badge-xp">+30 XP</span></div>
+        <div style="margin:12px 0;padding:16px;background:#0b1120;border-radius:12px">
+          <div style="font-size:1.4rem;font-weight:800;color:var(--accent);margin-bottom:4px" id="assocWord"></div>
+        </div>
+        <p style="font-size:.9rem;color:var(--muted);margin-bottom:10px">Введите от 3 до 10 ассоциаций:</p>
+        <div class="assoc-grid" id="assocGrid"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <span id="assocCount" style="font-size:.9rem;color:var(--muted)">0 / 3 (мин.)</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-outline btn-sm" onclick="showAssocSynonyms()">💡 Синонимы</button>
+            <button class="btn btn-success btn-sm" id="assocSubmitBtn" onclick="submitAssoc()">Проверить</button>
+          </div>
+        </div>
+        <div id="assocSynList" style="margin-top:10px;font-size:.9rem;color:var(--accent);display:none;line-height:1.6"></div>
+      </div>
+    </div>
+
+    <!-- БУКВА -->
+    <div id="game-letter" class="subgame" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Рассказ на одну букву</div><span class="badge badge-xp" id="letterBadge">+35 XP</span></div>
+        <p style="font-size:.9rem;color:var(--muted);margin-bottom:12px">Составьте вслух рассказ, где каждое слово начинается на эту букву.</p>
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+          <div style="width:64px;height:64px;border-radius:14px;background:var(--accent);color:#0f172a;font-size:2rem;font-weight:900;display:flex;align-items:center;justify-content:center" id="targetLetter">П</div>
+          <button class="btn btn-outline btn-sm" id="letterChangeBtn" onclick="randomLetter()">Сменить букву ↻</button>
+        </div>
+        <button class="btn btn-success btn-full" id="letterSubmitBtn" onclick="submitLetterStory()">✅ Выполнил вслух (+35 XP)</button>
+      </div>
+    </div>
+
+    <!-- ПЕРЕСКАЗ -->
+    <div id="game-retell" class="subgame" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title" id="retellTitle">Текст для пересказа</div><span class="badge badge-xp">+40 XP</span></div>
+        <div class="img-container" id="retellImage">Картинка загружается...</div>
+        <div class="jack-verse" id="retellText">Загрузка...</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-outline btn-sm" id="toggleBlurBtn" onclick="toggleRetellBlur()">🙈 Скрыть текст</button>
+          <button class="btn btn-outline btn-sm" onclick="loadNextRetell()">Другой текст ↻</button>
+          <button class="btn btn-success btn-sm" id="retellDoneBtn" onclick="completeRetell()">✅ Пересказал (+40 XP)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- КРОКОДИЛ -->
+    <div id="game-croc" class="subgame" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Соло-Крокодил</div><span class="badge badge-xp">+25 XP</span></div>
+        <p style="font-size:.9rem;color:var(--muted);margin-bottom:12px">Объясните слово за 60 секунд без слов-табу.</p>
+        <div style="background:#0b1120;padding:16px;border-radius:12px;margin-bottom:16px">
+          <div style="font-size:1.5rem;font-weight:800;color:var(--accent);margin-bottom:8px" id="crocWord"></div>
+          <div style="font-size:.95rem;color:var(--danger)" id="crocTaboo"></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div style="font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums" id="crocTimer">01:00</div>
+          <button class="btn btn-sm" id="crocStartBtn" onclick="toggleCrocTimer()">Старт</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-outline btn-sm" onclick="nextCroc()">Другое ↻</button>
+          <button class="btn btn-success btn-sm" id="crocDoneBtn" onclick="completeCroc()">✅ Объяснил (+25 XP)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- ДАННЫЕ ---
+const TWISTERS = ["Пакет из-под попкорна.","Линолеум линял, линял, да и вылинял.","Интервьюер интервента интервьюировал.","Корабли лавировали, лавировали, да не вылавировали.","Сшит колпак не по-колпаковски, надо колпак переколпаковать, перевыколпаковать.","Королева Клара строго карала Карла за кражу коралла.","Карл у Клары украл кораллы, а Клара у Карла украла кларнет.","На дворе трава, на траве дрова.","Шла Саша по шоссе и сосала сушку.","Ехал Грека через реку, видит Грека в реке рак.","Везёт Сенька Саньку с Сонькой на санках.","Ткёт ткач ткани на платки Тане.","Тридцать три корабля лавировали, да не вылавировали.","Осип охрип, а Архип осип.","Кукушка кукушонку купила капюшон.","Вез корабль карамель, наскочил корабль на мель.","Стоит поп на копне, колпак на попе.","Хохлатые хохотушки хохотом хохотали.","Мама мыла Милу мылом, Мила мыло не любила.","Грабли гребли, да не выгребли.","Проворонила ворона воронёнка.","У осы не усы, не усищи, а усики.","Не жалела мама мыла. Мама Милу мылом мыла.","Пётр Петру пёк пирог.","Шестнадцать шли мышей и шесть нашли грошей.","В поле полет Фрося просо, сорняки выносит Фрося.","У ежа ежата, у ужа ужата.","Водовоз вёз воду из-под водопровода.","Краб крабу сделал грабли.","Щипцы да клещи — вот наши вещи."];
+
+const MANNER_WORDS = [["ручка","чашка","раз","два","три"],["лампа","ложка","стол","стул","дверь"],["книга","окно","рука","нога","глаз"],["море","небо","солнце","ветер","дождь"],["ключ","замок","порог","крыльцо","стена"]];
+
+const GYM_EXERCISES = [
+  {id:1,cat:'articulation',title:'1. Уколы языком в щеки',desc:'Поочередно упираться кончиком языка в правую и левую щеку по 10 раз.',xp:15},
+  {id:3,cat:'articulation',title:'2. Круговые движения языком',desc:'Рот закрыт. По внешней поверхности зубов 10 раз по часовой и 10 против.',xp:15},
+  {id:2,cat:'articulation',title:'3. Неспешный переход Q → X',desc:'Плавно и четко произносите связку «Кью → Икс» 60 секунд.',xp:15,timer:60},
+  {id:4,cat:'breath',title:'4. Выдох с зевком «Ааа»',desc:'Глубокий вдох, на выдохе зевок со звуком «Ааа», живот к хребту. 3 минуты.',xp:20,timer:180},
+  {id:5,cat:'breath',title:'5. Мычание «Ммм»',desc:'Губы сомкнуты, зубы разомкнуты. Длинный выдох «Ммм» с вибрацией. 3 минуты.',xp:15,timer:180},
+  {id:6,cat:'breath',title:'6. Выдох «С» с улыбкой',desc:'Широкая улыбка, плотный выдох «С-с-с» по 3–4 сек. 3 минуты.',xp:15,timer:180},
+  {id:7,cat:'breath',title:'7. Толчки «Ф»',desc:'Резкие короткие «Ф!», живот импульсом к хребту. 3 минуты.',xp:15,timer:180},
+  {id:8,cat:'articulation',title:'8. Манерное выговаривание',desc:'Театрально четко проговаривайте слова из набора.',xp:20,manner:true},
+  {id:9,cat:'articulation',title:'9. Текст с карандашом',desc:'Карандаш между зубов, читать текст. Затем сброс «бр-бр» и чисто без карандаша.',xp:25,pencil:true},
+  {id:12,cat:'breath',title:'10. Резонансное жужжание',desc:'Жужжание на «н, л, м, жм, зм» с резонансом в груди. 3 минуты.',xp:20,timer:180},
+  {id:13,cat:'breath',title:'11. Язык наружу «ха-хэ»',desc:'Язык высунут, звонко «ха-хэ» без шепота.',xp:20},
+  {id:16,cat:'improv',title:'12. Рассказ на одну букву',desc:'Составьте вслух рассказ, где все слова на одну букву.',xp:25}
+];
+
+const PENCIL_TEXTS = ["Однажды ученик спросил мастера, почему одни люди остаются в жизни навсегда, а другие исчезают. Мастер подвел его к берегу и попросил провести линию на мокром песке у самой воды. Волна стерла ее сразу. Тогда мастер указал на сухой берег повыше, и линия осталась нетронутой.","В туманном портовом городе старый фонарщик каждый вечер протирал стекла фонарей. Художник спросил, зачем, ведь туман все равно скрывает пыль. Фонарщик ответил: свет не зависит от того, смотрят на него или нет. Мое дело — дать свет.","Жил кузнец, который боялся насмешек. Он выковал тяжелый щит, но за ним его самого не стало видно. Наутро он переплавил броню в легкие инструменты, поняв, что открытость важнее защиты.","Маленькое яблоко росло на нижней ветке и завидовало крупным плодам наверху. Осенью садовник сорвал именно его — до остальных было не дотянуться. Так скромное положение иногда оказывается преимуществом.","Путник спросил старца, как пережить трудные времена. Тот взял горсть соли, бросил в стакан воды и дал выпить — горько. Потом бросил ту же горсть в озеро и дал зачерпнуть оттуда — вода была чистой. Печаль одна, но сосуд имеет значение."];
+
+const JACK_VERSES = ["Вот дом,\nКоторый построил Джек.","А это пшеница,\nКоторая в темном амбаре хранится\nВ доме, который построил Джек.","А это веселая птица синица,\nКоторая часто ворует пшеницу,\nКоторая в темном амбаре хранится\nВ доме, который построил Джек.","Вот кот,\nКоторый пугает и ловит синицу,\nКоторая часто ворует пшеницу,\nКоторая в темном амбаре хранится\nВ доме, который построил Джек.","Вот пес без хвоста,\nКоторый за шиворот треплет кота,\nКоторый пугает и ловит синицу,\nКоторая часто ворует пшеницу,\nКоторая в темном амбаре хранится\nВ доме, который построил Джек.","А это корова безрогая,\nБоднувшая старого пса без хвоста,\nКоторый за шиворот треплет кота,\nКоторый пугает и ловит синицу,\nКоторая часто ворует пшеницу,\nКоторая в темном амбаре хранится\nВ доме, который построил Джек.","А это старушка седая и строгая,\nКоторая доит корову безрогую,\nБоднувшую старого пса без хвоста,\nКоторый за шиворот треплет кота,\nКоторый пугает и ловит синицу,\nКоторая часто ворует пшеницу,\nКоторая в темном амбаре хранится\nВ доме, который построил Джек.","А это ленивый и толстый пастух,\nКоторый бранится с коровницей строгою,\nКоторая доит корову безрогую,\nБоднувшую старого пса без хвоста,\nКоторый за шиворот треплет кота,\nКоторый пугает и ловит синицу,\nКоторая часто ворует пшеницу,\nКоторая в темном амбаре хранится\nВ доме, который построил Джек.","Вот два петуха,\nКоторые будят того пастуха,\nКоторый бранится с коровницей строгою,\nКоторая доит корову безрогую,\nБоднувшую старого пса без хвоста,\nКоторый за шиворот треплет кота,\nКоторый пугает и ловит синицу,\nКоторая часто ворует пшеницу,\nКоторая в темном амбаре хранится\nВ доме, который построил Джек."];
+
+const ASSOC_WORDS = [
+  {word:"Красноречие",def:"Умение говорить красиво и убедительно.",syn:["ораторство","краснобайство","витийство","элоквенция","дар речи","умение убеждать"]},
+  {word:"Артикуляция",def:"Четкая работа органов речи.",syn:["произношение","выговор","дикция","артикулирование","фонетика"]},
+  {word:"Самообладание",def:"Спокойствие и контроль в волнении.",syn:["выдержка","хладнокровие","самоконтроль","уравновешенность","сдержанность"]},
+  {word:"Импровизация",def:"Речь без подготовки.",syn:["экспромт","спонтанность","импровиз","сиюминутность"]},
+  {word:"Резонанс",def:"Усиление звука за счет вибрации.",syn:["отзвук","эхо","отклик","вибрация","созвучие"]},
+  {word:"Интонация",def:"Изменение тона и громкости голоса.",syn:["тон","модуляция","мелодика","акцент","выразительность"]},
+  {word:"Дикция",def:"Степень четкости произношения.",syn:["артикуляция","выговор","произношение","чистота речи"]},
+  {word:"Логика",def:"Последовательность в изложении мыслей.",syn:["последовательность","рассудительность","разумность","аргументация"]},
+  {word:"Обаяние",def:"Притягательная сила в общении.",syn:["шарм","привлекательность","магнетизм","очарование"]},
+  {word:"Харизма",def:"Исключительная одаренность личности.",syn:["обаяние","магнетизм","притягательность","искра","дар"]}
+];
+
+const CROC_CARDS = ["Диктофон","Интонация","Диафрагма","Антракт","Оратор","Эхо","Жестикуляция","Сцена","Аплодисменты","Кулисы","Репетиция","Монолог","Диалог","Пауза","Шепот","Крик","Голос","Слово","Фраза","Текст","Смысл","Буква","Звук","Слух","Микрофон","Наушники","Радио","Телевидение","Подкаст","Интервью","Репортер","Журналист","Новости","Статья","Заголовок","Абзац","Глава","Роман","Повесть","Рассказ","Сказка","Басня","Притча","Стих","Поэма","Рифма","Ритм","Метафора","Эпитет","Гипербола","Сравнение","Аллегория","Ирония","Сарказм","Юмор","Сатира","Комедия","Трагедия","Драма","Спектакль","Актер","Режиссер","Сценарий","Роль","Образ","Герой","Зритель","Публика","Зал","Театр","Кино","Фильм","Кадр","Монтаж","Эпизод","Сюжет","Фабула","Развязка","Кульминация","Пролог","Эпилог","Аннотация","Рецензия","Критика","Отзыв","Мнение","Оценка","Вкус","Стиль","Жанр","Эпос","Лирика","Драматургия","Классика","Современность","Авангард","Постмодернизм","Реализм","Романтизм","Сентиментализм","Классицизм","Модернизм","Барокко","Ренессанс","Античность","Средневековье","Эпоха","Век","Время","История","Будущее","Прошлое","Настоящее","Память","Забвение","Сон","Явь","Мечта","Фантазия","Воображение","Идея","Мысль","Разум","Интеллект","Мудрость","Глупость","Опыт","Знание","Умение","Навык","Талант","Гений","Творчество","Вдохновение","Муза","Искусство","Наука","Философия","Психология","Социология","Биология","Химия","Физика","Математика","Астрономия","География","История","Археология","Лингвистика","Этнография","Культурология","Искусствоведение","Криминалистика","Медицина","Педагогика","Юриспруденция","Экономика","Политика","Дипломатия","Стратегия","Тактика","Битва","Победа","Поражение","Мир","Война","Договор","Союз","Конфликт","Компромисс","Согласие","Спор","Дискуссия","Дебаты","Полемика","Аргумент","Факт","Доказательство","Истина","Ложь","Заблуждение","Иллюзия","Реальность","Материя","Энергия","Пространство","Время","Движение","Покой","Скорость","Расстояние","Высота","Глубина","Ширина","Длина","Форма","Цвет","Свет","Тень","Звук","Тишина","Шум","Гармония","Диссонанс","Ритм","Мелодия","Аккорд","Нота","Октава","Тон","Тембр","Громкость","Высота","Длительность"];
+
+const RETELL_BASE = [
+  {title:"Л.Н. Толстой, «Анна Каренина» (отрывок)", text:"Все счастливые семьи похожи друг на друга, каждая несчастливая семья несчастлива по-своему. Все смешалось в доме Облонских. Жена узнала, что муж был в связи с бывшею в их доме француженкою-гувернанткой, и объявила мужу, что не может жить с ним в одном доме. Положение это продолжалось уже третий день и мучительно чувствовалось и самими супругами, и всеми членами семьи, и домочадцами.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Leo_Tolstoy_1897%2C_painted_by_Ilya_Repin.jpg/800px-Leo_Tolstoy_1897%2C_painted_by_Ilya_Repin.jpg"},
+  {title:"А.П. Чехов, «Крыжовник» (отрывок)", text:"Смысл жизни не в счастье, а в том, чтобы делать добро. Иван Иваныч рассказывал историю о своем брате, который всю жизнь мечтал о собственной усадьбе с крыжовником. Он копил деньги, женился на богатой вдове, морил ее голодом и в конце концов достиг своей цели. Но когда он съел тот самый крыжовник, он не почувствовал радости, а лишь горечь и разочарование.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Anton_Chekhov_1898_by_Osip_Braz.jpg/800px-Anton_Chekhov_1898_by_Osip_Braz.jpg"},
+  {title:"Научпоп, «Квантовая физика»", text:"В микромире законы обычной физики перестают работать. Частица может находиться в нескольких местах одновременно, а ее поведение описывается вероятностями. Знаменитый мысленный эксперимент с котом Шредингера показывает, что до момента измерения мы не можем сказать, жив ли кот или мертв. Он находится в так называемой суперпозиции.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Schrodingers_cat.svg/800px-Schrodingers_cat.svg.png"},
+  {title:"Историческая справка, «Великий шелковый путь»", text:"Великий шелковый путь был сетью торговых маршрутов, связывавших Восток и Запад более двух тысяч лет. По нему везли не только шелк и специи, но и передавали технологии, религии и болезни. Караваны шли месяцами, преодолевая пустыни и горы. Именно благодаря этим путям в Европу попал порох и компас.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Silk_Road_Route.jpg/800px-Silk_Road_Route.jpg"},
+  {title:"Ф.М. Достоевский, «Преступление и наказание» (отрывок)", text:"Раскольников долго не мог решиться. Теория, которую он вынашивал, делила людей на обычных и необычных, имеющих право на преступление ради высшей цели. Он считал себя избранным. Но когда он совершил преступление, его ожидания не оправдались. Вместо власти и уверенности он получил страх и муки совести.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Dostoevsky_1872.jpg/800px-Dostoevsky_1872.jpg"},
+  {title:"А.С. Пушкин, «Капитанская дочка» (отрывок)", text:"Береги честь смолоду. Петр Гринев, отправленный отцом на военную службу, сталкивается с пугачевским бунтом. В момент опасности он проявляет благородство и верность присяге, за что заслуживает уважение даже со стороны мятежников. История показывает, как важна личная честь и стойкость перед лицом испытаний.", img:"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Alexander_Pushkin_1836.jpg/800px-Alexander_Pushkin_1836.jpg"}
+];
+
+const SAVE_KEY = 'slovodel_save_v18';
+
+const ACHIEVEMENTS = [
+  {id:'twister',name:'Первая скороговорка',icon:'🗣️',cond:()=>state.twisterDoneToday},
+  {id:'streak3',name:'3 дня подряд',icon:'🔥',cond:()=>state.streak>=3},
+  {id:'gym_all',name:'Мастер Зала',icon:'🏋️',cond:()=>state.completedGymIds.length>=12},
+  {id:'jack',name:'Дом Джека',icon:'🫁',cond:()=>state.jackFullCompleted},
+  {id:'rev5',name:'Эрудит',icon:'🧠',cond:()=>state.completedReverse.length>=5},
+  {id:'assoc3',name:'Ассоциатор',icon:'💡',cond:()=>state.completedAssoc.length>=3},
+  {id:'retell3',name:'Пересказчик',icon:'📖',cond:()=>state.completedRetell.length>=3},
+  {id:'lvl5',name:'5-й уровень',icon:'⭐',cond:()=>state.xp>=400}
+];
+
+const AVATARS = [{xp:0,icon:'🥚',name:'Новичок'},{xp:100,icon:'🐣',name:'Птенец'},{xp:300,icon:'🐥',name:'Ученик'},{xp:600,icon:'🦅',name:'Оратор'},{xp:1000,icon:'🐉',name:'Виртуоз'}];
+
+let state = {
+  xp:0, streak:1, lastActiveDate:new Date().toDateString(),
+  twisterIndex:0, twisterDoneToday:false,
+  jackCompletedSteps:[], jackFullCompleted:false,
+  completedGymIds:[], completedReverse:[], completedAssoc:[], completedRetell:[], completedCroc:[], completedFacts:[],
+  improvDoneToday:false, letterStoryDoneToday:false, dailyBonusGiven:false,
+  assocIndex:0, crocIndex:0, activeTab:'home', gameSub:'reverse',
+  mannerIdx:0, pencilIdx:0,
+  retellIndex:0, seenRetell:[],
+  unlockedAchievements:[],
+  apiToken: localStorage.getItem('slovodel_apify_token') || ''
+};
+
+function loadState(){
+  const saved = localStorage.getItem(SAVE_KEY);
+  if(saved){ try { state = { ...state, ...JSON.parse(saved) }; } catch(e){} }
+  const today = new Date().toDateString();
+  if(state.lastActiveDate !== today){
+    state.twisterDoneToday = false;
+    state.improvDoneToday = false;
+    state.letterStoryDoneToday = false;
+    state.dailyBonusGiven = false;
+    state.twisterIndex = (state.twisterIndex + 1) % TWISTERS.length;
+    state.completedGymIds = [];
+    state.lastActiveDate = today;
+    state.streak += 1;
+    saveState();
+  }
+}
+
+function saveState(){
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  updateHeader(); renderDailySummary(); checkAchievements();
+}
+
+function addXP(a,l){ state.xp += a; saveState(); showToast(`+${a} XP${l?' • '+l:''}`); }
+function showToast(m,w){ const t=document.getElementById('toast'); t.textContent=m; t.classList.toggle('warn',!!w); t.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(()=>t.classList.remove('show'),2400); }
+function playBeep(){ try{ const ctx=new(window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(),g=ctx.createGain(); o.type='sine'; o.frequency.value=880; g.gain.setValueAtTime(.25,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.35); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+.35); o.onended=()=>ctx.close(); }catch(e){} }
+
+function updateHeader(){
+  const lv=Math.floor(state.xp/100)+1, cur=state.xp%100;
+  const r=["Тихий Наблюдатель","Ученик Слова","Уверенный Собеседник","Мастер Дикции","Мастер Резонанса","Виртуоз Речи"];
+  document.getElementById('rankLabel').textContent=`Ур. ${lv} • ${r[Math.min(lv-1,r.length-1)]}`;
+  document.getElementById('xpText').textContent=`${cur} / 100 XP (Всего: ${state.xp})`;
+  document.getElementById('xpBar').style.width=`${cur}%`;
+  document.getElementById('streakBadge').textContent=`🔥 ${state.streak} дн.`;
+  let currentAv=AVATARS[0]; for(let av of AVATARS){ if(state.xp>=av.xp) currentAv=av; }
+  document.getElementById('avatarIcon').textContent=currentAv.icon;
+  document.getElementById('avatarName').textContent=currentAv.name;
+}
+
+function checkAchievements(){
+  let newUnlocked=false;
+  ACHIEVEMENTS.forEach(ach=>{ if(!state.unlockedAchievements.includes(ach.id) && ach.cond()){ state.unlockedAchievements.push(ach.id); newUnlocked=true; showToast(`🏆 Достижение: ${ach.name}!`,false); } });
+  if(newUnlocked){ localStorage.setItem(SAVE_KEY,JSON.stringify(state)); renderAchievements(); }
+}
+
+function renderAchievements(){
+  const grid=document.getElementById('achievementsGrid'); if(!grid)return;
+  grid.innerHTML=ACHIEVEMENTS.map(a=>{ const un=state.unlockedAchievements.includes(a.id); return `<div class="ach-item ${un?'unlocked':''}"><div class="ach-icon">${a.icon}</div><div class="ach-name">${a.name}</div></div>`; }).join('');
+}
+
+function renderNavTabs(){
+  const tabs=[{id:'home',label:'🏠 Главная'},{id:'gym',label:'🏋️ Речевой Зал'},{id:'games',label:'🎲 Словарь и Игры'}];
+  document.getElementById('navTabs').innerHTML=tabs.map(t=>`<button class="tab-btn ${state.activeTab===t.id?'active':''}" onclick="switchTab('${t.id}')">${t.label}</button>`).join('');
+}
+
+function switchTab(id){
+  state.activeTab=id; saveState();
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(`sec-${id}`).classList.add('active'); renderNavTabs();
+}
+
+function renderDailySummary(){
+  const items=[
+    {done:state.twisterDoneToday,label:'Скороговорка дня'},
+    {done:state.completedGymIds.length>=3,label:`Упражнения Зала (${state.completedGymIds.length})`},
+    {done:state.improvDoneToday,label:'Бредогенерация 3 мин'},
+    {done:state.letterStoryDoneToday,label:'Рассказ на букву'},
+    {done:state.jackFullCompleted,label:`Дом Джека (${state.jackCompletedSteps.length}/9)`}
+  ];
+  const d=items.filter(i=>i.done).length,pct=Math.round(d/items.length*100);
+  const ring=document.getElementById('dailyRing');
+  if(ring){ ring.style.background=`conic-gradient(var(--success) ${pct}%,#1e293b ${pct}%)`; document.getElementById('dailyRingText').textContent=`${pct}%`; }
+  const b=document.getElementById('dailyCountBadge'); if(b) b.textContent=`${d} / ${items.length}`;
+  const l=document.getElementById('dailySummaryList'); if(l) l.innerHTML=items.map(i=>`<div>${i.done?'✅':'⬜'} ${i.label}</div>`).join('');
+  if(d===items.length && !state.dailyBonusGiven){ state.dailyBonusGiven=true; addXP(50,'Бонус за день'); }
+}
+
+function renderGym(){
+  const box=document.getElementById('gymList'); const items=[];
+  GYM_EXERCISES.forEach(ex=>{
+    const done=state.completedGymIds.includes(ex.id);
+    let extra='';
+    if(ex.timer) extra=`<div style="font-size:1.3rem;font-weight:800;margin-bottom:8px" id="gt_${ex.id}">${fmt(ex.timer)}</div>`;
+    if(ex.manner) extra=`<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-weight:600" id="mannerBox">${MANNER_WORDS[state.mannerIdx].join(', ')}</div><button class="btn btn-outline btn-sm" style="margin-bottom:8px" onclick="nextManner()">Другое ↻</button>`;
+    if(ex.pencil) extra=`<div class="jack-verse" style="font-size:.85rem" id="pencilBox">${PENCIL_TEXTS[state.pencilIdx]}</div><button class="btn btn-outline btn-sm" style="margin-bottom:8px" onclick="nextPencil()">Другой текст ↻</button>`;
+    let buttons='';
+    if(ex.timer){ buttons=`<div class="btn-row"><button class="btn btn-sm btn-start" id="gtb_${ex.id}" onclick="toggleGymTimer(${ex.id},${ex.timer})" ${done?'disabled':''}>Старт</button><button class="btn btn-success btn-sm btn-do" ${done?'disabled':''} onclick="completeGym(${ex.id},${ex.xp})">${done?'✅ Выполнено':'✅ Сделал'}</button></div>`; }
+    else { buttons=`<button class="btn ${done?'btn-outline':'btn-success'} btn-sm btn-full" ${done?'disabled':''} onclick="completeGym(${ex.id},${ex.xp})">${done?'✅ Выполнено':'✅ Сделал'}</button>`; }
+    items.push({done,html:`<div class="card ${done?'done':'available'}"><div class="card-header"><div class="card-title">${ex.title}</div><span class="badge ${done?'badge-done':'badge-xp'}">${done?'Выполнено':'+'+ex.xp+' XP'}</span></div><p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">${ex.desc}</p>${extra}${buttons}</div>`});
+  });
+  const done=state.jackFullCompleted,step=state.jackCompletedSteps.length;
+  items.push({done,html:`<div class="card ${done?'done':'available'}"><div class="card-header"><div class="card-title">🫁 Дом Джека</div><span class="badge ${done?'badge-done':'badge-xp'}">${done?'Выполнено':step+'/9'}</span></div>${done?`<p style="font-size:.88rem;color:var(--muted)">Все 9 ступеней пройдены. <a href="#" onclick="resetJack();return false;" style="color:var(--accent)">Пройти заново</a></p>`:`<div class="jack-dots">${JACK_VERSES.map((_,i)=>`<div class="jack-dot ${state.jackCompletedSteps.includes(i)?'done':(i===step?'current':'locked')}">${i+1}</div>`).join('')}</div><div class="jack-verse">${JACK_VERSES[step].replace(/\n/g,'<br>')}</div><button class="btn btn-success btn-sm btn-full" onclick="completeJackStep(${step})">✅ Сделал на одном выдохе${step===8?' • Завершить (+150 XP)':''}</button>`}</div>`});
+  items.sort((a,b)=>(a.done?1:0)-(b.done?1:0));
+  box.innerHTML=items.map(i=>i.html).join('');
+}
+
+function fmt(s){ return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+const gymTimers={};
+function toggleGymTimer(id,total){
+  const btn=document.getElementById(`gtb_${id}`),disp=document.getElementById(`gt_${id}`);
+  if(gymTimers[id]){ clearInterval(gymTimers[id].int); gymTimers[id]=null; btn.textContent='Продолжить'; return; }
+  if(!gymTimers[id]) gymTimers[id]={left:total};
+  btn.textContent='Пауза';
+  gymTimers[id].int=setInterval(()=>{ gymTimers[id].left--; disp.textContent=fmt(gymTimers[id].left); if(gymTimers[id].left<=0){ clearInterval(gymTimers[id].int); gymTimers[id]=null; playBeep(); disp.textContent=fmt(total); btn.textContent='Готово!'; } },1000);
+}
+function nextManner(){ state.mannerIdx=(state.mannerIdx+1)%MANNER_WORDS.length; saveState(); renderGym(); }
+function nextPencil(){ state.pencilIdx=(state.pencilIdx+1)%PENCIL_TEXTS.length; saveState(); renderGym(); }
+function completeGym(id,xp){ if(state.completedGymIds.includes(id))return; state.completedGymIds.push(id); addXP(xp,'Упражнение'); renderGym(); renderDailySummary(); }
+function completeJackStep(idx){ if(state.jackCompletedSteps.includes(idx))return; if(idx>0&&!state.jackCompletedSteps.includes(idx-1))return; state.jackCompletedSteps.push(idx); if(idx===JACK_VERSES.length-1){ state.jackFullCompleted=true; addXP(150,'Дом Джека!'); } else { saveState(); showToast(`Ступень ${idx+1}/9`); } renderGym(); renderDailySummary(); }
+function resetJack(){ state.jackCompletedSteps=[]; state.jackFullCompleted=false; saveState(); renderGym(); }
+
+function renderTwister(){
+  document.getElementById('twisterText').textContent=TWISTERS[state.twisterIndex];
+  const b=document.getElementById('twisterDoneBtn');
+  if(state.twisterDoneToday){ b.textContent='✅ Выполнено'; b.disabled=true; } else { b.textContent='✅ Отработал чисто (+20 XP)'; b.disabled=false; }
+  document.getElementById('twisterBox').className='twister-box'+(state.twisterDoneToday?' done':'');
+}
+function nextTwister(){ state.twisterIndex=(state.twisterIndex+1)%TWISTERS.length; state.twisterDoneToday=false; saveState(); renderTwister(); }
+function completeTwister(){ if(state.twisterDoneToday)return; state.twisterDoneToday=true; addXP(20,'Скороговорка'); renderTwister(); renderDailySummary(); }
+
+function switchGameSub(sub,btn){
+  state.gameSub=sub; saveState();
+  document.querySelectorAll('#sec-games .game-tab-btn').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.subgame').forEach(g=>g.style.display='none');
+  document.getElementById(`game-${sub}`).style.display='block';
+  if(sub==='reverse' && document.getElementById('revText').textContent==='...') loadNextReverse();
+  if(sub==='facts' && document.getElementById('factsText').textContent==='...') loadNextFact();
+  if(sub==='retell' && document.getElementById('retellText').textContent==='Загрузка...') loadNextRetell();
+}
+
+// --- ВИКИПЕДИЯ (УГАДАЙ) ---
+async function loadNextReverse(){
+  const tBox = document.getElementById('revText');
+  const src = document.getElementById('revSource');
+  tBox.textContent = 'Загрузка интересной статьи...';
+  src.textContent = 'Пожалуйста, подождите...';
+  document.getElementById('revFeedback').textContent = '';
+  document.getElementById('revDefinition').textContent = '';
+  document.getElementById('revInput').value = '';
+  document.getElementById('revCheckBtn').style.display = 'inline-flex';
+  
+  try {
+    // ИСПРАВЛЕНО: Добавлен origin=* для CORS
+    const url = 'https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=categorymembers&gcmtitle=Категория:Избранные_статьи&gcmlimit=1&prop=extracts|pageimages&exintro=1&explaintext=1&pithumbsize=400&redirects=1';
+    const res = await fetch(url);
+    const data = await res.json();
+    
+    if (data.query && data.query.pages) {
+      const pageId = Object.keys(data.query.pages)[0];
+      const page = data.query.pages[pageId];
+      
+      if (page.extract && page.title) {
+        state.currentWikiTitle = page.title;
+        state.currentWikiExtract = page.extract;
+        
+        // Заменяем заголовок на звездочки
+        let text = page.extract.replace(new RegExp(page.title, 'gi'), '***');
+        tBox.textContent = text;
+        src.textContent = `🌐 Источник: Wikipedia (${page.title})`;
+      } else { throw new Error('Пустая статья'); }
+    } else { throw new Error('Ошибка парсинга'); }
+  } catch(e) {
+    console.error(e);
+    tBox.textContent = 'Ошибка загрузки Википедии. Попробуйте еще раз.';
+    src.textContent = 'Ошибка сети';
+  }
+}
+
+function checkReverse(){
+  const v = document.getElementById('revInput').value.trim().toLowerCase();
+  const fb = document.getElementById('revFeedback');
+  if(!v || !state.currentWikiTitle) return;
+  
+  if(v === state.currentWikiTitle.toLowerCase() || state.currentWikiTitle.toLowerCase().includes(v)){
+    fb.style.color = 'var(--success)';
+    fb.textContent = `✅ Верно! ${state.currentWikiTitle}`;
+    document.getElementById('revDefinition').textContent = state.currentWikiExtract;
+    
+    if(!state.completedReverse.includes(state.currentWikiTitle)){
+      state.completedReverse.push(state.currentWikiTitle);
+      addXP(25,'Угадай слово');
+    }
+    document.getElementById('revCheckBtn').style.display = 'none';
+    saveState();
+  } else {
+    fb.style.color = 'var(--warning)';
+    fb.textContent = '🤔 Попробуйте ещё раз или нажмите "Ответ".';
+  }
+}
+
+function showRevAnswer(){
+  if(!state.currentWikiTitle) return;
+  document.getElementById('revFeedback').style.color = 'var(--warning)';
+  document.getElementById('revFeedback').textContent = `Ответ: ${state.currentWikiTitle}`;
+  document.getElementById('revDefinition').textContent = state.currentWikiExtract;
+  document.getElementById('revCheckBtn').style.display = 'none';
+}
+
+// --- APIFY (РАЗВИТИЕ) С ПЕРЕВОДОМ ---
+async function loadNextFact(){
+  const tBox = document.getElementById('factsText');
+  const src = document.getElementById('factsSource');
+  
+  if (!state.apiToken) {
+    tBox.textContent = "⚠️ Токен не введен. Зайдите на Главную и вставьте его в блоке «Настройки API».";
+    src.textContent = "";
+    return;
+  }
+
+  tBox.textContent = 'Загрузка факта...';
+  src.textContent = 'Пожалуйста, подождите...';
+  
+  try {
+    const response = await fetch('https://api.apify.com/v2/acts/akash9078~random-facts-api/run-sync-get-dataset-items?token=' + state.apiToken, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: "random" }) 
+    });
+    const data = await response.json();
+    
+    if (data && data.length > 0 && data[0].text) {
+      let fact = data[0].text;
+      src.textContent = '🌐 Перевод...';
+      
+      // ИСПРАВЛЕНО: Используем MyMemory API (CORS включен)
+      try {
+        const transRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(fact)}&langpair=en|ru`);
+        const transData = await transRes.json();
+        if (transData.responseData && transData.responseData.translatedText) {
+            fact = transData.responseData.translatedText;
+        }
+      } catch(transErr) {
+        console.log("Ошибка перевода MyMemory, оставляем английский", transErr);
+      }
+
+      tBox.textContent = "💡 " + fact;
+      src.textContent = '🌐 Источник: Random Facts (переведено)';
+      document.getElementById('factsCheckBtn').style.display = 'inline-flex';
+    } else {
+      throw new Error("Пустой ответ");
+    }
+  } catch(e) {
+    console.error(e);
+    tBox.textContent = 'Ошибка сети (возможно, нужен VPN). Проверьте токен или нажмите "Другой факт".';
+    src.textContent = 'Ошибка загрузки';
+  }
+}
+
+function checkFact(){
+  state.completedFacts.push(Date.now());
+  addXP(20, 'Изучение факта');
+  showToast('Факт изучен!');
+  loadNextFact();
+}
+
+// --- АССОЦИАЦИИ ---
+function renderAssocGrid(){
+  const g=document.getElementById('assocGrid');
+  g.innerHTML=Array.from({length:10},(_,i)=>`<div class="assoc-field"><span class="assoc-num">${i+1}</span><div class="input-wrap"><input type="text" id="assoc_${i}" placeholder="Ассоциация ${i+1}"><button class="mic-btn" onclick="startMic('assoc_${i}',this)">🎤</button></div></div>`).join('');
+  for(let i=0;i<10;i++){ document.getElementById(`assoc_${i}`).addEventListener('input',updateAssocCount); }
+}
+function updateAssocCount(){
+  let n=0; for(let i=0;i<10;i++){ if(document.getElementById(`assoc_${i}`).value.trim())n++; }
+  const c=document.getElementById('assocCount');
+  if(n<3) c.textContent=`${n} / 3 (мин.)`; else c.textContent=`${n} / 10 (готово)`;
+}
+function renderAssoc(){
+  const w=ASSOC_WORDS[state.assocIndex];
+  document.getElementById('assocWord').textContent=w.word;
+  renderAssocGrid();
+  updateAssocCount();
+  document.getElementById('assocSynList').style.display='none';
+}
+function nextAssoc(){ state.assocIndex=(state.assocIndex+1)%ASSOC_WORDS.length; saveState(); renderAssoc(); }
+
+function showAssocSynonyms(){
+  const w=ASSOC_WORDS[state.assocIndex];
+  const list=document.getElementById('assocSynList');
+  list.innerHTML = `<b>Синонимы:</b> ${w.syn.join(', ')}<br><br><b>Определение:</b> ${w.def}`;
+  list.style.display='block';
+}
+
+function submitAssoc(){
+  const w=ASSOC_WORDS[state.assocIndex];
+  const words=[];
+  for(let i=0;i<10;i++){
+    const val=document.getElementById(`assoc_${i}`).value.trim().toLowerCase();
+    if(val) words.push(val);
+  }
+  if(words.length<3){ showToast(`Введите хотя бы 3 ассоциации`, true); return; }
+  
+  let matches = 0;
+  words.forEach(wUser => {
+    if(w.syn.some(s => s.includes(wUser) || wUser.includes(s)) || w.def.toLowerCase().includes(wUser)) matches++;
+  });
+
+  showAssocSynonyms();
+  const list=document.getElementById('assocSynList');
+  list.innerHTML += `<br><br><b>Ваш результат:</b> Совпало ${matches} из ${words.length}.`;
+  
+  if(matches >= 2){
+    addXP(30, 'Отлично!'); showToast('✅ Отлично! Вы хорошо знаете синонимы.', false);
+  } else {
+    addXP(15, 'Неплохо!'); showToast('👍 Хорошо, но есть куда расти.', false);
+  }
+}
+
+// --- БУКВА ---
+function renderLetter(){ const b=document.getElementById('letterSubmitBtn'); if(state.letterStoryDoneToday){ b.textContent='✅ Выполнено сегодня'; b.disabled=true; } else { b.textContent='✅ Выполнил вслух (+35 XP)'; b.disabled=false; } }
+function randomLetter(){ if(state.letterStoryDoneToday) return; const l="АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ"[Math.floor(Math.random()*30)]; document.getElementById('targetLetter').textContent=l; }
+function submitLetterStory(){ if(state.letterStoryDoneToday) return; state.letterStoryDoneToday=true; addXP(35,'Рассказ на букву'); renderLetter(); renderDailySummary(); }
+
+// --- ПЕРЕСКАЗ ---
+async function loadNextRetell(){
+  const box=document.getElementById('retellText');
+  const img=document.getElementById('retellImage');
+  box.textContent='Загрузка...';
+  img.innerHTML='Загрузка...';
+  document.getElementById('toggleBlurBtn').style.display='none';
+
+  let available = RETELL_BASE.filter((_,i) => !state.seenRetell.includes(i));
+  if(available.length === 0){ state.seenRetell = []; available = RETELL_BASE; }
+  
+  const randomIdx = Math.floor(Math.random() * available.length);
+  const baseItem = available[randomIdx];
+  state.retellIndex = RETELL_BASE.indexOf(baseItem);
+  
+  document.getElementById('retellTitle').textContent = baseItem.title;
+  box.textContent = baseItem.text;
+  img.innerHTML = `<img src="${baseItem.img}" alt="Иллюстрация" onerror="this.style.display='none'; this.parentElement.textContent='Картинка не загрузилась';">`;
+  
+  box.classList.remove('blur-text');
+  document.getElementById('toggleBlurBtn').style.display='inline-flex';
+  document.getElementById('toggleBlurBtn').textContent='🙈 Скрыть текст';
+}
+
+let retellBlurred=false;
+function toggleRetellBlur(){ retellBlurred=!retellBlurred; document.getElementById('retellText').classList.toggle('blur-text',retellBlurred); document.getElementById('toggleBlurBtn').textContent=retellBlurred?'👁️ Показать':'🙈 Скрыть'; }
+function completeRetell(){
+  if(!state.seenRetell.includes(state.retellIndex)) state.seenRetell.push(state.retellIndex);
+  addXP(40,'Пересказ');
+  saveState();
+  loadNextRetell();
+}
+
+// --- КРОКОДИЛ ---
+let crocSeconds=60,crocInt=null;
+function renderCroc(){
+  const word = CROC_CARDS[state.crocIndex];
+  document.getElementById('crocWord').textContent = word;
+  const taboo = [word.substring(0, 3) + "...", "слово", "объяснять", "понятие"];
+  document.getElementById('crocTaboo').textContent = `🚫 ${taboo.join(', ')}`;
+  document.getElementById('crocTimer').textContent='01:00'; crocSeconds=60;
+  if(crocInt){ clearInterval(crocInt); crocInt=null; }
+  document.getElementById('crocStartBtn').textContent='Старт';
+}
+function toggleCrocTimer(){
+  const btn=document.getElementById('crocStartBtn');
+  if(crocInt){ clearInterval(crocInt); crocInt=null; btn.textContent='Продолжить'; return; }
+  btn.textContent='Пауза';
+  crocInt=setInterval(()=>{ crocSeconds--; document.getElementById('crocTimer').textContent=fmt(crocSeconds); if(crocSeconds<=0){ clearInterval(crocInt); crocInt=null; playBeep(); btn.textContent='Время!'; } },1000);
+}
+function nextCroc(){ state.crocIndex=(state.crocIndex+1)%CROC_CARDS.length; saveState(); renderCroc(); }
+function completeCroc(){ addXP(25,'Крокодил'); nextCroc(); }
+
+function startMic(targetId,btn){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ showToast('Микрофон не поддерживается', true); return; }
+  const rec=new SR(); rec.lang='ru-RU'; rec.interimResults=false;
+  btn.classList.add('recording');
+  rec.onresult=e=>{ const txt=e.results[0][0].transcript; const el=document.getElementById(targetId); el.value=txt; if(el.id.startsWith('assoc_'))updateAssocCount(); };
+  rec.onend=()=>btn.classList.remove('recording');
+  rec.onerror=()=>btn.classList.remove('recording');
+  rec.start();
+}
+
+function saveToken() {
+  const val = document.getElementById('tokenInput').value.trim();
+  if (!val) { showToast('Введите токен', true); return; }
+  state.apiToken = val;
+  localStorage.setItem('slovodel_apify_token', val);
+  showToast('✅ Токен сохранен!');
+  if (state.gameSub === 'facts') loadNextFact();
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`slovodel_save_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importData(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{ try { state={...state,...JSON.parse(ev.target.result)}; saveState(); initUI(); showToast('Загружено!'); } catch(err){ showToast('Ошибка', true); } };
+  r.readAsText(f);
+}
+
+function initUI(){
+  updateHeader(); renderNavTabs(); renderAchievements();
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(`sec-${state.activeTab||'home'}`).classList.add('active');
+  renderTwister(); renderDailySummary(); renderGym();
+  renderAssoc(); renderLetter(); renderCroc();
+  
+  document.getElementById('tokenInput').value = state.apiToken || '';
+
+  if (state.gameSub === 'reverse') loadNextReverse();
+  if (state.gameSub === 'facts' && state.apiToken) loadNextFact();
+  
+  loadNextRetell();
+}
+loadState(); initUI();
+</script>
+</body>
+</html>
