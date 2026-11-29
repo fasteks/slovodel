@@ -1,0 +1,349 @@
+function switchGameSub(sub, btn) {
+  state.gameSub = sub; saveState();
+  document.querySelectorAll('#sec-games .game-tab-btn').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.subgame').forEach(g => g.style.display = 'none');
+  document.getElementById(`game-${sub}`).style.display = 'block';
+  if (sub === 'reverse' && document.getElementById('revText').textContent === '...') loadNextReverse();
+  if (sub === 'facts' && document.getElementById('factsText').textContent === '...') loadNextFact();
+  if (sub === 'retell' && document.getElementById('retellText').textContent === 'Загрузка...') loadNextRetell();
+}
+
+// --- ВИКИПЕДИЯ (УГАДАЙ) ---
+let revHintStep = 0;
+let revRevealed = new Set();
+
+async function loadNextReverse() {
+  const tBox = document.getElementById('revText');
+  tBox.textContent = 'Загрузка интересной статьи...';
+  revHintStep = 0;
+  revRevealed = new Set();
+  document.getElementById('revFeedback').textContent = '';
+  document.getElementById('revDefinition').textContent = '';
+  document.getElementById('revInput').value = '';
+  document.getElementById('revCheckBtn').style.display = 'inline-flex';
+
+  try {
+    const url = 'https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=categorymembers&gcmtitle=Категория:Избранные_статьи&gcmlimit=1&prop=extracts|pageimages&exintro=1&explaintext=1&pithumbsize=400&redirects=1';
+    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    const data = await res.json();
+
+    if (data.query && data.query.pages) {
+      const pageId = Object.keys(data.query.pages)[0];
+      const page = data.query.pages[pageId];
+
+      if (page.extract && page.title) {
+        state.currentWikiTitle = page.title;
+        state.currentWikiExtract = page.extract;
+
+        let text = page.extract.replace(new RegExp(page.title, 'gi'), '***');
+        tBox.textContent = text;
+        return;
+      }
+    }
+    throw new Error('Пустая статья');
+  } catch (e) {
+    console.log("Wikipedia API offline/blocked, using offline fallback", e);
+    const item = WIKI_FALLBACKS[Math.floor(Math.random() * WIKI_FALLBACKS.length)];
+    state.currentWikiTitle = item.title;
+    state.currentWikiExtract = item.extract;
+    let text = item.extract.replace(new RegExp(item.title, 'gi'), '***');
+    tBox.textContent = text;
+  }
+}
+
+function checkReverse() {
+  const v = document.getElementById('revInput').value.trim().toLowerCase();
+  const fb = document.getElementById('revFeedback');
+  if (!v || !state.currentWikiTitle) return;
+
+  if (v === state.currentWikiTitle.toLowerCase() || state.currentWikiTitle.toLowerCase().includes(v)) {
+    fb.style.color = 'var(--success)';
+    fb.textContent = `✅ Верно! ${state.currentWikiTitle}`;
+    document.getElementById('revDefinition').textContent = state.currentWikiExtract;
+
+    if (!state.completedReverse.includes(state.currentWikiTitle)) {
+      state.completedReverse.push(state.currentWikiTitle);
+      addXP(25, 'Угадай слово');
+    }
+    document.getElementById('revCheckBtn').style.display = 'none';
+    saveState();
+  } else {
+    fb.style.color = 'var(--warning)';
+    fb.textContent = '🤔 Попробуйте ещё раз или нажмите "Ответ".';
+  }
+}
+
+function buildReverseMask(title, revealed) {
+  return title
+    .split(' ')
+    .map((word, wordIdx, words) => {
+      let offset = 0;
+      for (let w = 0; w < wordIdx; w++) offset += words[w].length + 1;
+      return Array.from(word, (ch, i) => (revealed.has(offset + i) ? ch : '_')).join(' ');
+    })
+    .join('   ');
+}
+
+function showRevHint() {
+  if (!state.currentWikiTitle) return;
+  const fb = document.getElementById('revFeedback');
+  fb.style.color = 'var(--accent)';
+
+  const title = state.currentWikiTitle;
+  const letterIndices = [];
+  for (let i = 0; i < title.length; i++) {
+    if (title[i] !== ' ') letterIndices.push(i);
+  }
+
+  revHintStep++;
+  let extraNote = '';
+
+  if (revHintStep === 1) {
+    if (letterIndices.length > 0) revRevealed.add(letterIndices[0]);
+  } else if (revHintStep === 2) {
+    // Открываем первые буквы остальных слов или последнюю букву, если слово одно
+    const wordStarts = [0];
+    for (let i = 1; i < title.length; i++) {
+      if (title[i - 1] === ' ' && title[i] !== ' ') wordStarts.push(i);
+    }
+    const hiddenStarts = wordStarts.filter(idx => !revRevealed.has(idx));
+    if (hiddenStarts.length > 0) {
+      hiddenStarts.forEach(idx => revRevealed.add(idx));
+      extraNote = 'Открыты первые буквы всех слов. ';
+    } else if (letterIndices.length > 1) {
+      revRevealed.add(letterIndices[letterIndices.length - 1]);
+      extraNote = 'Открыта последняя буква. ';
+    }
+  } else {
+    const unrevealed = letterIndices.filter(idx => !revRevealed.has(idx));
+    if (unrevealed.length > 1) {
+      const toOpen = Math.min(unrevealed.length > 10 ? 2 : 1, unrevealed.length - 1);
+      for (let k = 0; k < toOpen; k++) {
+        const pool = letterIndices.filter(idx => !revRevealed.has(idx));
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        revRevealed.add(pick);
+      }
+      extraNote = `Открыто букв: ${revRevealed.size} из ${letterIndices.length}. `;
+    } else {
+      extraNote = 'Открыты почти все буквы — осталась последняя! ';
+    }
+  }
+
+  const found = WIKI_FALLBACKS.find(w => w.title.toLowerCase() === title.toLowerCase());
+  const wordsCount = title.trim().split(/\s+/).length;
+  const lengthInfo = wordsCount > 1
+    ? `слов: ${wordsCount}, букв: ${letterIndices.length}`
+    : `букв: ${letterIndices.length}`;
+
+  let hintText = `💡 Подсказка #${revHintStep}: `;
+  if (found && found.hint) {
+    hintText += found.hint + ' ';
+  }
+  hintText += extraNote;
+  hintText += `Начинается на «${title.charAt(0)}» (${lengthInfo}). Маска: ${buildReverseMask(title, revRevealed)}`;
+
+  fb.textContent = hintText;
+}
+
+function showRevAnswer() {
+  if (!state.currentWikiTitle) return;
+  document.getElementById('revFeedback').style.color = 'var(--warning)';
+  document.getElementById('revFeedback').textContent = `Ответ: ${state.currentWikiTitle}`;
+  document.getElementById('revDefinition').textContent = state.currentWikiExtract;
+  document.getElementById('revCheckBtn').style.display = 'none';
+}
+
+// --- ФАКТЫ ДЛЯ РАЗВИТИЯ ---
+let currentFactIndex = null;
+
+async function loadNextFact() {
+  const tBox = document.getElementById('factsText');
+
+  tBox.textContent = 'Загрузка познавательного факта...';
+
+  if (currentFactIndex === null) {
+    const dayOfYear = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
+    currentFactIndex = (dayOfYear + (state.completedFacts.length || 0)) % RANDOM_FACTS_FALLBACK.length;
+  } else {
+    currentFactIndex = (currentFactIndex + 1) % RANDOM_FACTS_FALLBACK.length;
+  }
+  const fallbackFact = RANDOM_FACTS_FALLBACK[currentFactIndex];
+
+  setTimeout(() => {
+    tBox.textContent = "💡 " + fallbackFact;
+    document.getElementById('factsCheckBtn').style.display = 'inline-flex';
+  }, 250);
+}
+
+function checkFact() {
+  state.completedFacts.push(Date.now());
+  addXP(20, 'Изучение факта');
+  showToast('Факт изучен!');
+  loadNextFact();
+}
+
+// --- АССОЦИАЦИИ ---
+function renderAssocGrid() {
+  const g = document.getElementById('assocGrid');
+  g.innerHTML = Array.from({ length: 10 }, (_, i) => `<div class="assoc-field"><span class="assoc-num">${i + 1}</span><div class="input-wrap"><input type="text" id="assoc_${i}" placeholder="Ассоциация ${i + 1}"><button class="mic-btn" onclick="startMic('assoc_${i}',this)">🎤</button></div></div>`).join('');
+  for (let i = 0; i < 10; i++) { document.getElementById(`assoc_${i}`).addEventListener('input', updateAssocCount); }
+}
+
+function updateAssocCount() {
+  let n = 0;
+  for (let i = 0; i < 10; i++) { if (document.getElementById(`assoc_${i}`).value.trim()) n++; }
+  const c = document.getElementById('assocCount');
+  if (n < 3) c.textContent = `${n} / 3 (мин.)`; else c.textContent = `${n} / 10 (готово)`;
+}
+
+function renderAssoc() {
+  const w = ASSOC_WORDS[state.assocIndex];
+  document.getElementById('assocWord').textContent = w.word;
+  renderAssocGrid();
+  updateAssocCount();
+  document.getElementById('assocSynList').style.display = 'none';
+}
+
+function nextAssoc() { state.assocIndex = (state.assocIndex + 1) % ASSOC_WORDS.length; saveState(); renderAssoc(); }
+
+function showAssocSynonyms() {
+  const w = ASSOC_WORDS[state.assocIndex];
+  const list = document.getElementById('assocSynList');
+  list.innerHTML = `<b>Синонимы:</b> ${w.syn.join(', ')}<br><br><b>Определение:</b> ${w.def}`;
+  list.style.display = 'block';
+}
+
+function submitAssoc() {
+  const w = ASSOC_WORDS[state.assocIndex];
+  const words = [];
+  for (let i = 0; i < 10; i++) {
+    const val = document.getElementById(`assoc_${i}`).value.trim().toLowerCase();
+    if (val) words.push(val);
+  }
+  if (words.length < 3) { showToast(`Введите хотя бы 3 ассоциации`, true); return; }
+
+  let matches = 0;
+  words.forEach(wUser => {
+    if (w.syn.some(s => s.includes(wUser) || wUser.includes(s)) || w.def.toLowerCase().includes(wUser)) matches++;
+  });
+
+  showAssocSynonyms();
+  const list = document.getElementById('assocSynList');
+  list.innerHTML += `<br><br><b>Ваш результат:</b> Совпало ${matches} из ${words.length}.`;
+
+  if (matches >= 2) {
+    addXP(30, 'Отлично!'); showToast('✅ Отлично! Вы хорошо знаете синонимы.', false);
+  } else {
+    addXP(15, 'Неплохо!'); showToast('👍 Хорошо, но есть куда расти.', false);
+  }
+}
+
+// --- БУКВА ---
+function renderLetter() {
+  const b = document.getElementById('letterSubmitBtn');
+  if (state.letterStoryDoneToday) { b.textContent = '✅ Выполнено сегодня'; b.disabled = true; } else { b.textContent = '✅ Выполнил вслух (+35 XP)'; b.disabled = false; }
+}
+
+function randomLetter() {
+  if (state.letterStoryDoneToday) return;
+  const l = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ"[Math.floor(Math.random() * 30)];
+  document.getElementById('targetLetter').textContent = l;
+}
+
+function submitLetterStory() {
+  if (state.letterStoryDoneToday) return;
+  state.letterStoryDoneToday = true;
+  addXP(35, 'Рассказ на букву');
+  renderLetter();
+  renderDailySummary();
+}
+
+// --- ПЕРЕСКАЗ ---
+async function loadNextRetell() {
+  const box = document.getElementById('retellText');
+  const img = document.getElementById('retellImage');
+  box.textContent = 'Загрузка...';
+  img.style.display = 'none';
+  img.innerHTML = '';
+  document.getElementById('toggleBlurBtn').style.display = 'none';
+
+  let available = RETELL_BASE.filter((_, i) => !state.seenRetell.includes(i));
+  if (available.length === 0) { state.seenRetell = []; available = RETELL_BASE; }
+
+  const randomIdx = Math.floor(Math.random() * available.length);
+  const baseItem = available[randomIdx];
+  state.retellIndex = RETELL_BASE.indexOf(baseItem);
+
+  document.getElementById('retellTitle').textContent = baseItem.title;
+  box.textContent = baseItem.text;
+  if (baseItem.img) {
+    img.innerHTML = `<img src="${baseItem.img}" alt="Иллюстрация" onload="this.parentElement.style.display=''" onerror="this.parentElement.style.display='none'; this.parentElement.innerHTML='';">`;
+  }
+
+  box.classList.remove('blur-text');
+  document.getElementById('toggleBlurBtn').style.display = 'inline-flex';
+  document.getElementById('toggleBlurBtn').textContent = '🙈 Скрыть текст';
+}
+
+let retellBlurred = false;
+function toggleRetellBlur() {
+  retellBlurred = !retellBlurred;
+  document.getElementById('retellText').classList.toggle('blur-text', retellBlurred);
+  document.getElementById('toggleBlurBtn').textContent = retellBlurred ? '👁️ Показать' : '🙈 Скрыть';
+}
+
+function completeRetell() {
+  if (!state.seenRetell.includes(state.retellIndex)) state.seenRetell.push(state.retellIndex);
+  addXP(40, 'Пересказ');
+  saveState();
+  loadNextRetell();
+}
+
+// --- КРОКОДИЛ ---
+let crocSeconds = 60, crocInt = null;
+
+function renderCroc() {
+  const word = CROC_CARDS[state.crocIndex];
+  document.getElementById('crocWord').textContent = word;
+  const taboo = [word.substring(0, 3) + "...", "слово", "объяснять", "понятие"];
+  document.getElementById('crocTaboo').textContent = `🚫 ${taboo.join(', ')}`;
+  document.getElementById('crocTimer').textContent = '01:00'; crocSeconds = 60;
+  if (crocInt) { clearInterval(crocInt); crocInt = null; }
+  document.getElementById('crocStartBtn').textContent = 'Старт';
+}
+
+function toggleCrocTimer() {
+  const btn = document.getElementById('crocStartBtn');
+  if (crocInt) { clearInterval(crocInt); crocInt = null; btn.textContent = 'Продолжить'; return; }
+  btn.textContent = 'Пауза';
+  crocInt = setInterval(() => {
+    crocSeconds--;
+    document.getElementById('crocTimer').textContent = fmt(crocSeconds);
+    if (crocSeconds <= 0) {
+      clearInterval(crocInt);
+      crocInt = null;
+      playBeep();
+      btn.textContent = 'Время!';
+    }
+  }, 1000);
+}
+
+function nextCroc() { state.crocIndex = (state.crocIndex + 1) % CROC_CARDS.length; saveState(); renderCroc(); }
+function completeCroc() { addXP(25, 'Крокодил'); nextCroc(); }
+
+function startMic(targetId, btn) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { showToast('Микрофон не поддерживается', true); return; }
+  const rec = new SR(); rec.lang = 'ru-RU'; rec.interimResults = false;
+  btn.classList.add('recording');
+  rec.onresult = e => {
+    const txt = e.results[0][0].transcript;
+    const el = document.getElementById(targetId);
+    el.value = txt;
+    if (el.id.startsWith('assoc_')) updateAssocCount();
+  };
+  rec.onend = () => btn.classList.remove('recording');
+  rec.onerror = () => btn.classList.remove('recording');
+  rec.start();
+}
