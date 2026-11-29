@@ -33,7 +33,14 @@ function saveState() {
   updateHeader(); renderDailySummary(); checkAchievements();
 }
 
-function addXP(a, l) { state.xp += a; saveState(); showToast(`+${a} XP${l ? ' • ' + l : ''}`); }
+function addXP(base, l) {
+  const lvl = Math.max(1, Math.floor(state.xp / 500) + 1);
+  const factor = 1 + 0.1 * (lvl - 1);
+  const a = Math.round(base * factor);
+  state.xp += a;
+  saveState();
+  showToast(`+${a} XP${l ? ' • ' + l : ''}`);
+}
 
 function showToast(m, w) {
   const t = document.getElementById('toast');
@@ -127,10 +134,9 @@ function switchTab(id) {
 
 function renderDailySummary() {
   const items = [
-    { done: state.twisterDoneToday, label: 'Скороговорка дня' },
+    { done: state.twisterDoneToday, label: 'Скороговорки дня' },
     { done: state.completedGymIds.length >= 3, label: `Упражнения Зала (${state.completedGymIds.length})` },
-    { done: state.improvDoneToday, label: 'Бредогенерация 3 мин' },
-    { done: state.letterStoryDoneToday, label: 'Рассказ на букву' },
+    { done: state.improvDoneToday, label: 'Бредогенерация 1,5 мин' },
     { done: state.jackFullCompleted, label: `Дом Джека (${state.jackCompletedSteps.length}/9)` }
   ];
   const d = items.filter(i => i.done).length, pct = Math.round(d / items.length * 100);

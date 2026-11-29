@@ -38,16 +38,7 @@
         </div>
         <div class="achievements-grid" id="achievementsGrid"></div>
       </div>
-      <div class="card">
-        <div class="card-header"><div class="card-title">⚙️ Настройки API</div></div>
-        <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px;">
-          Вставьте ваш токен Apify для вкладки «Развитие».
-        </p>
-        <div class="input-wrap" style="margin-bottom:8px;">
-          <input type="text" id="tokenInput" placeholder="apify_api_...">
-        </div>
-        <button class="btn btn-sm btn-full" onclick="saveToken()">Сохранить токен</button>
-      </div>
+
       <div class="card">
         <div class="card-header"><div class="card-title">💾 Резервная копия</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -57,12 +48,18 @@
       </div>
     </div>
     <div id="sec-gym" class="section">
-      <div class="twister-box" id="twisterBox">
-        <div style="display:flex;justify-content:space-between;align-items:center"><span class="badge">🗣️ Скороговорка дня</span><button class="btn btn-outline btn-sm" onclick="nextTwister()">Другая ↻</button></div>
-        <div class="twister-text" id="twisterText"></div>
-        <button class="btn btn-success btn-sm btn-full" style="margin-top:10px" id="twisterDoneBtn" onclick="completeTwister()">✅ Отработал чисто (+20 XP)</button>
-      </div>
       <div id="gymList"></div>
+      <div class="twister-box" id="twisterBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span class="badge">🗣️ Скороговорки дня</span>
+          <span id="twisterTimerDisplay" style="font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums">01:00</span>
+        </div>
+        <ol class="twister-list" id="twisterList"></ol>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-sm btn-start" id="twisterStartBtn" onclick="toggleTwisterTimer()">▶ Старт</button>
+          <button class="btn btn-success btn-sm" style="flex:1" id="twisterDoneBtn" onclick="completeTwister()">✅ Отработал чисто (+30 XP)</button>
+        </div>
+      </div>
     </div>
     <div id="sec-games" class="section">
       <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">
@@ -76,7 +73,7 @@
       
       <!-- УГАДАЙ (ВИКИПЕДИЯ) -->
       <div id="game-reverse" class="subgame">
-        <div class="card">
+ 
           <div class="card-header"><div class="card-title">🕵️ Угадайка: Загадка знания</div><span class="badge badge-xp">+25 XP</span></div>
           <div class="jack-verse" id="revText">...</div>
           <div class="input-wrap"><input type="text" id="revInput" placeholder="Ваш ответ..."><button class="mic-btn" onclick="startMic('revInput',this)">🎤</button></div>
@@ -91,9 +88,9 @@
         </div>
       </div>
 
-      <!-- РАЗВИТИЕ (APIFY) -->
+      <!-- РАЗВИТИЕ -->
       <div id="game-facts" class="subgame" style="display:none">
-        <div class="card">
+ 
           <div class="card-header"><div class="card-title">Факт для общего развития</div><span class="badge badge-xp">+20 XP</span></div>
           <div class="jack-verse" id="factsText">...</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -105,7 +102,7 @@
       
       <!-- АССОЦИАЦИИ -->
       <div id="game-assoc" class="subgame" style="display:none">
-        <div class="card">
+ 
           <div class="card-header"><div class="card-title">Ассоциации к слову</div><span class="badge badge-xp">+30 XP</span></div>
           <div style="margin:12px 0;padding:16px;background:#0b1120;border-radius:12px">
             <div style="font-size:1.4rem;font-weight:800;color:var(--accent);margin-bottom:4px" id="assocWord"></div>
@@ -125,7 +122,7 @@
 
       <!-- БУКВА -->
       <div id="game-letter" class="subgame" style="display:none">
-        <div class="card">
+ 
           <div class="card-header"><div class="card-title">Рассказ на одну букву</div><span class="badge badge-xp" id="letterBadge">+35 XP</span></div>
           <p style="font-size:.9rem;color:var(--muted);margin-bottom:12px">Составьте вслух рассказ, где каждое слово начинается на эту букву.</p>
           <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
@@ -138,7 +135,7 @@
 
       <!-- ПЕРЕСКАЗ -->
       <div id="game-retell" class="subgame" style="display:none">
-        <div class="card">
+ 
           <div class="card-header"><div class="card-title" id="retellTitle">Текст для пересказа</div><span class="badge badge-xp">+40 XP</span></div>
           <div class="img-container" id="retellImage" style="display:none"></div>
           <div class="jack-verse" id="retellText">Загрузка...</div>
@@ -152,7 +149,7 @@
 
       <!-- КРОКОДИЛ -->
       <div id="game-croc" class="subgame" style="display:none">
-        <div class="card">
+ 
           <div class="card-header"><div class="card-title">Соло-Крокодил</div><span class="badge badge-xp">+25 XP</span></div>
           <p style="font-size:.9rem;color:var(--muted);margin-bottom:12px">Объясните слово за 60 секунд без слов-табу.</p>
           <div style="background:#0b1120;padding:16px;border-radius:12px;margin-bottom:16px">
@@ -192,11 +189,9 @@
       document.getElementById(`sec-${state.activeTab||'home'}`).classList.add('active');
       renderTwister(); renderDailySummary(); renderGym();
       renderAssoc(); renderLetter(); renderCroc();
-      
-      document.getElementById('tokenInput').value = state.apiToken || '';
 
       if (state.gameSub === 'reverse') loadNextReverse();
-      if (state.gameSub === 'facts' && state.apiToken) loadNextFact();
+      if (state.gameSub === 'facts') loadNextFact();
       
       loadNextRetell();
     }
