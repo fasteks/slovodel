@@ -308,23 +308,33 @@ function renderCroc() {
   document.getElementById('crocWord').textContent = word;
   const taboo = [word.substring(0, 3) + "...", "слово", "объяснять", "понятие"];
   document.getElementById('crocTaboo').textContent = `🚫 ${taboo.join(', ')}`;
-  document.getElementById('crocTimer').textContent = '01:00'; crocSeconds = 60;
+  const disp = document.getElementById('crocTimer');
+  const btn = document.getElementById('crocStartBtn');
+  const endBtn = document.getElementById('crocEndBtn');
+  if (disp) { disp.textContent = '01:00'; disp.classList.add('hidden'); }
+  if (btn) { btn.textContent = 'Старт'; btn.classList.remove('hidden'); }
+  if (endBtn) endBtn.classList.add('hidden');
+  crocSeconds = 60;
   if (crocInt) { clearInterval(crocInt); crocInt = null; }
-  document.getElementById('crocStartBtn').textContent = 'Старт';
 }
 
 function toggleCrocTimer() {
   const btn = document.getElementById('crocStartBtn');
-  if (crocInt) { clearInterval(crocInt); crocInt = null; btn.textContent = 'Продолжить'; return; }
-  btn.textContent = 'Пауза';
+  const disp = document.getElementById('crocTimer');
+  const endBtn = document.getElementById('crocEndBtn');
+  if (crocInt) return;
+  if (btn) btn.classList.add('hidden');
+  if (disp) { disp.textContent = fmt(crocSeconds); disp.classList.remove('hidden'); }
+  if (endBtn) endBtn.classList.add('hidden');
   crocInt = setInterval(() => {
     crocSeconds--;
-    document.getElementById('crocTimer').textContent = fmt(crocSeconds);
+    if (disp) disp.textContent = fmt(crocSeconds);
     if (crocSeconds <= 0) {
       clearInterval(crocInt);
       crocInt = null;
       playBeep();
-      btn.textContent = 'Время!';
+      if (disp) disp.classList.add('hidden');
+      if (endBtn) endBtn.classList.remove('hidden');
     }
   }, 1000);
 }

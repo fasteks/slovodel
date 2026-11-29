@@ -49,15 +49,20 @@
     </div>
     <div id="sec-gym" class="section">
       <div id="gymList"></div>
-      <div class="twister-box" id="twisterBox">
-        <div style="margin-bottom:10px"><span class="badge">🗣️ Скороговорки дня</span></div>
+      <div class="card available" id="twisterBox">
+        <div class="card-header"><div class="card-title">13. Скороговорки дня</div><span class="badge badge-xp" id="twisterBadge">+30 XP</span></div>
+        <p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">Произнесите каждую скороговорку чётко, без запинок и на одном выдохе.</p>
         <ol class="twister-list" id="twisterList"></ol>
-        <div style="display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0 10px">
-          <span id="twisterTimerDisplay" style="font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;min-width:64px;text-align:center">01:00</span>
-          <button class="btn btn-sm btn-start" id="twisterStartBtn" onclick="toggleTwisterTimer()">▶ Старт</button>
+        <div class="timer-row">
+          <span id="twisterTimerDisplay" class="timer-disp hidden">01:00</span>
         </div>
-        <button class="btn btn-success btn-sm btn-full" id="twisterDoneBtn" onclick="completeTwister()">✅ Отработал чисто (+30 XP)</button>
+        <div class="btn-row-half">
+          <button class="btn btn-sm btn-start" id="twisterStartBtn" onclick="toggleTwisterTimer()">▶ Старт</button>
+          <button class="btn btn-success btn-sm" id="twisterDoneBtn" onclick="completeTwister()">✅ Сделал</button>
+          <button class="btn btn-sm btn-outline hidden" id="twisterEndBtn" disabled>Конец</button>
+        </div>
       </div>
+      <div id="gymLast"></div>
     </div>
     <div id="sec-games" class="section">
       <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">
@@ -70,12 +75,11 @@
       </div>
       
       <!-- УГАДАЙ (ВИКИПЕДИЯ) -->
-      <div id="game-reverse" class="subgame">
- 
+      <div id="game-reverse" class="card subgame">
           <div class="card-header"><div class="card-title">🕵️ Угадайка: Загадка знания</div><span class="badge badge-xp">+25 XP</span></div>
           <div class="jack-verse" id="revText">...</div>
           <div class="input-wrap"><input type="text" id="revInput" placeholder="Ваш ответ..."><button class="mic-btn" onclick="startMic('revInput',this)">🎤</button></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <div class="btn-grid cols-4">
             <button class="btn btn-sm" id="revCheckBtn" onclick="checkReverse()">Проверить</button>
             <button class="btn btn-warning btn-sm" id="revHintBtn" onclick="showRevHint()">💡 Подсказка</button>
             <button class="btn btn-outline btn-sm" onclick="showRevAnswer()">👁️ Ответ</button>
@@ -84,86 +88,75 @@
           <div id="revFeedback" style="font-size:.9rem;font-weight:600;margin-top:12px"></div>
           <div id="revDefinition" style="font-size:.85rem;color:var(--muted);margin-top:6px"></div>
         </div>
-      </div>
 
       <!-- РАЗВИТИЕ -->
-      <div id="game-facts" class="subgame" style="display:none">
- 
+      <div id="game-facts" class="card subgame" style="display:none">
           <div class="card-header"><div class="card-title">Факт для общего развития</div><span class="badge badge-xp">+20 XP</span></div>
           <div class="jack-verse" id="factsText">...</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <div class="btn-grid cols-2">
             <button class="btn btn-sm btn-success" id="factsCheckBtn" onclick="checkFact()">✅ Прочитал (+20 XP)</button>
             <button class="btn btn-outline btn-sm" onclick="loadNextFact()">Другой факт ↻</button>
           </div>
         </div>
-      </div>
       
       <!-- АССОЦИАЦИИ -->
-      <div id="game-assoc" class="subgame" style="display:none">
- 
+      <div id="game-assoc" class="card subgame" style="display:none">
           <div class="card-header"><div class="card-title">Ассоциации к слову</div><span class="badge badge-xp">+30 XP</span></div>
           <div style="margin:12px 0;padding:16px;background:#0b1120;border-radius:12px">
             <div style="font-size:1.4rem;font-weight:800;color:var(--accent);margin-bottom:4px" id="assocWord"></div>
           </div>
           <p style="font-size:.9rem;color:var(--muted);margin-bottom:10px">Введите от 3 до 10 ассоциаций:</p>
           <div class="assoc-grid" id="assocGrid"></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div class="assoc-actions">
             <span id="assocCount" style="font-size:.9rem;color:var(--muted)">0 / 3 (мин.)</span>
-            <div style="display:flex;gap:8px">
-              <button class="btn btn-outline btn-sm" onclick="showAssocSynonyms()">💡 Синонимы</button>
-              <button class="btn btn-success btn-sm" id="assocSubmitBtn" onclick="submitAssoc()">Проверить</button>
-            </div>
+            <button class="btn btn-success btn-sm" id="assocSubmitBtn" onclick="submitAssoc()">Проверить</button>
           </div>
           <div id="assocSynList" style="margin-top:10px;font-size:.9rem;color:var(--accent);display:none;line-height:1.6"></div>
         </div>
-      </div>
 
       <!-- БУКВА -->
-      <div id="game-letter" class="subgame" style="display:none">
- 
+      <div id="game-letter" class="card subgame" style="display:none">
           <div class="card-header"><div class="card-title">Рассказ на одну букву</div><span class="badge badge-xp" id="letterBadge">+35 XP</span></div>
           <p style="font-size:.9rem;color:var(--muted);margin-bottom:12px">Составьте вслух рассказ, где каждое слово начинается на эту букву.</p>
-          <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
-            <div style="width:64px;height:64px;border-radius:14px;background:var(--accent);color:#0f172a;font-size:2rem;font-weight:900;display:flex;align-items:center;justify-content:center" id="targetLetter">П</div>
+          <div class="letter-row">
+            <div class="letter-tile" id="targetLetter">П</div>
             <button class="btn btn-outline btn-sm" id="letterChangeBtn" onclick="randomLetter()">Сменить букву ↻</button>
+            <button class="btn btn-success btn-sm" id="letterSubmitBtn" onclick="submitLetterStory()">✅ Выполнил вслух (+35 XP)</button>
           </div>
-          <button class="btn btn-success btn-full" id="letterSubmitBtn" onclick="submitLetterStory()">✅ Выполнил вслух (+35 XP)</button>
         </div>
-      </div>
 
       <!-- ПЕРЕСКАЗ -->
-      <div id="game-retell" class="subgame" style="display:none">
- 
+      <div id="game-retell" class="card subgame" style="display:none">
           <div class="card-header"><div class="card-title" id="retellTitle">Текст для пересказа</div><span class="badge badge-xp">+40 XP</span></div>
           <div class="img-container" id="retellImage" style="display:none"></div>
           <div class="jack-verse" id="retellText">Загрузка...</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <div class="btn-grid cols-3 retell-actions">
             <button class="btn btn-outline btn-sm" id="toggleBlurBtn" onclick="toggleRetellBlur()">🙈 Скрыть текст</button>
             <button class="btn btn-outline btn-sm" onclick="loadNextRetell()">Другой текст ↻</button>
             <button class="btn btn-success btn-sm" id="retellDoneBtn" onclick="completeRetell()">✅ Пересказал (+40 XP)</button>
           </div>
         </div>
-      </div>
 
       <!-- КРОКОДИЛ -->
-      <div id="game-croc" class="subgame" style="display:none">
- 
+      <div id="game-croc" class="card subgame" style="display:none">
           <div class="card-header"><div class="card-title">Соло-Крокодил</div><span class="badge badge-xp">+25 XP</span></div>
           <p style="font-size:.9rem;color:var(--muted);margin-bottom:12px">Объясните слово за 60 секунд без слов-табу.</p>
           <div style="background:#0b1120;padding:16px;border-radius:12px;margin-bottom:16px">
             <div style="font-size:1.5rem;font-weight:800;color:var(--accent);margin-bottom:8px" id="crocWord"></div>
             <div style="font-size:.95rem;color:var(--danger)" id="crocTaboo"></div>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-            <div style="font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums" id="crocTimer">01:00</div>
-            <button class="btn btn-sm" id="crocStartBtn" onclick="toggleCrocTimer()">Старт</button>
+          <div style="display:flex;justify-content:center;margin-bottom:12px">
+            <div style="font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums" id="crocTimer" class="hidden">01:00</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="croc-actions">
+            <div class="croc-slot">
+              <button class="btn btn-sm" id="crocStartBtn" onclick="toggleCrocTimer()">Старт</button>
+              <button class="btn btn-sm btn-outline hidden" id="crocEndBtn" disabled>Конец</button>
+            </div>
             <button class="btn btn-outline btn-sm" onclick="nextCroc()">Другое ↻</button>
-            <button class="btn btn-success btn-sm" id="crocDoneBtn" onclick="completeCroc()">✅ Объяснил (+25 XP)</button>
+            <button class="btn btn-success btn-sm" id="crocDoneBtn" onclick="completeCroc()">✅ Объяснил</button>
           </div>
         </div>
-      </div>
     </div>
   </div>
 

@@ -58,13 +58,28 @@ function renderTwister() {
   if (list) {
     list.innerHTML = dailyTwisters.map(t => `<li>${t}</li>`).join('');
   }
+  const disp = document.getElementById('twisterTimerDisplay');
+  const btn = document.getElementById('twisterStartBtn');
+  const endBtn = document.getElementById('twisterEndBtn');
+  if (disp) disp.classList.add('hidden');
+  if (btn) btn.classList.remove('hidden');
+  if (endBtn) endBtn.classList.add('hidden');
+
   const b = document.getElementById('twisterDoneBtn');
   if (b) {
     if (state.twisterDoneToday) { b.textContent = '✅ Выполнено'; b.disabled = true; }
-    else { b.textContent = '✅ Отработал чисто (+30 XP)'; b.disabled = false; }
+    else { b.textContent = '✅ Сделал'; b.disabled = false; }
+  }
+  const badge = document.getElementById('twisterBadge');
+  if (badge) {
+    if (state.twisterDoneToday) {
+      badge.textContent = 'Выполнено'; badge.className = 'badge badge-done';
+    } else {
+      badge.textContent = '+30 XP'; badge.className = 'badge badge-xp';
+    }
   }
   const box = document.getElementById('twisterBox');
-  if (box) box.className = 'twister-box' + (state.twisterDoneToday ? ' done' : '');
+  if (box) box.className = 'card ' + (state.twisterDoneToday ? 'done' : 'available');
 }
 
 // ─── Таймер скороговорок ──────────────────────────────────────────────────────
@@ -77,7 +92,11 @@ function toggleTwisterTimer() {
   twisterLeft = 60;
   const disp = document.getElementById('twisterTimerDisplay');
   const btn = document.getElementById('twisterStartBtn');
-  if (btn) btn.style.display = 'none';
+  const endBtn = document.getElementById('twisterEndBtn');
+  if (btn) btn.classList.add('hidden');
+  if (disp) { disp.textContent = fmt(twisterLeft); disp.classList.remove('hidden'); }
+  if (endBtn) endBtn.classList.add('hidden');
+
   twisterTimerInt = setInterval(() => {
     twisterLeft--;
     if (disp) disp.textContent = fmt(twisterLeft);
@@ -85,7 +104,8 @@ function toggleTwisterTimer() {
       clearInterval(twisterTimerInt);
       twisterTimerInt = null;
       playBeepLoud();
-      if (disp) disp.style.display = 'none';
+      if (disp) disp.classList.add('hidden');
+      if (endBtn) endBtn.classList.remove('hidden');
     }
   }, 1000);
 }
@@ -108,35 +128,41 @@ function getRandomAbsurdTopic() {
 
 function renderGym() {
   const box = document.getElementById('gymList');
+  const lastBox = document.getElementById('gymLast');
   const items = [];
+  const lastItems = [];
   GYM_EXERCISES.forEach(ex => {
     const done = state.completedGymIds.includes(ex.id);
     let extra = '';
     if (ex.timer && !ex.improv) extra = '';
     if (ex.improv) {
       const topic = getRandomAbsurdTopic();
-      extra = `<div style="font-size:1.3rem;font-weight:800;margin-bottom:8px" id="gt_${ex.id}">${fmt(ex.timer)}</div><div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-size:.9rem"><b style="color:var(--accent)">Тема:</b> ${topic}</div>`;
+      extra = `<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-size:.9rem"><b style="color:var(--accent)">Тема:</b> ${topic}</div>`;
     }
     if (ex.manner) extra = `<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-weight:600" id="mannerBox">${MANNER_WORDS[state.mannerIdx].join(', ')}</div>`;
-    if (ex.pencil) extra = `<div class="jack-verse" style="font-size:.85rem" id="pencilBox">${PENCIL_TEXTS[state.pencilIdx]}</div><button class="btn btn-outline btn-sm" style="margin-bottom:8px" onclick="nextPencil()">Другой текст ↻</button>`;
+    if (ex.pencil) extra = `<div class="jack-verse" style="font-size:.85rem" id="pencilBox">${PENCIL_TEXTS[state.pencilIdx]}</div>`;
     let buttons = '';
     if (ex.timer) {
-      buttons = `<div class="timer-row"><span class="timer-disp" id="gt_${ex.id}">${fmt(ex.timer)}</span><button class="btn btn-sm btn-start" id="gtb_${ex.id}" onclick="toggleGymTimer(${ex.id},${ex.timer})" ${done ? 'disabled' : ''}>▶ Старт</button></div><button class="btn btn-success btn-sm btn-full" style="margin-top:8px" ${done ? 'disabled' : ''} onclick="completeGym(${ex.id},${ex.xp})">${done ? '✅ Выполнено' : '✅ Сделал'}</button>`;
+      buttons = `<div class="timer-row"><span class="timer-disp hidden" id="gt_${ex.id}">${fmt(ex.timer)}</span></div><div class="btn-row-half"><button class="btn btn-sm btn-start" id="gtb_${ex.id}" onclick="toggleGymTimer(${ex.id},${ex.timer})" ${done ? 'disabled' : ''}>▶ Старт</button><button class="btn btn-success btn-sm" ${done ? 'disabled' : ''} onclick="completeGym(${ex.id},${ex.xp})">${done ? '✅ Выполнено' : '✅ Сделал'}</button><button class="btn btn-sm btn-outline hidden" id="gte_${ex.id}" disabled>Конец</button></div>`;
     } else {
       buttons = `<button class="btn ${done ? 'btn-outline' : 'btn-success'} btn-sm btn-full" ${done ? 'disabled' : ''} onclick="completeGym(${ex.id},${ex.xp})">${done ? '✅ Выполнено' : '✅ Сделал'}</button>`;
     }
-    items.push({
-      done,
-      html: `<div class="card ${done ? 'done' : 'available'}"><div class="card-header"><div class="card-title">${ex.title}</div><span class="badge ${done ? 'badge-done' : 'badge-xp'}">${done ? 'Выполнено' : '+' + ex.xp + ' XP'}</span></div><p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">${ex.desc}</p>${extra}${buttons}</div>`
-    });
+    const html = `<div class="card ${done ? 'done' : 'available'}"><div class="card-header"><div class="card-title">${ex.title}</div><span class="badge ${done ? 'badge-done' : 'badge-xp'}">${done ? 'Выполнено' : '+' + ex.xp + ' XP'}</span></div><p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">${ex.desc}</p>${extra}${buttons}</div>`;
+    if (ex.improv) {
+      lastItems.push({ done, html });
+    } else {
+      items.push({ done, html });
+    }
   });
   const done = state.jackFullCompleted, step = state.jackCompletedSteps.length;
   items.push({
     done,
-    html: `<div class="card ${done ? 'done' : 'available'}"><div class="card-header"><div class="card-title">🫁 Дом Джека</div><span class="badge ${done ? 'badge-done' : 'badge-xp'}">${done ? 'Выполнено' : step + '/9'}</span></div>${done ? `<p style="font-size:.88rem;color:var(--muted)">Все 9 ступеней пройдены. <a href="#" onclick="resetJack();return false;" style="color:var(--accent)">Пройти заново</a></p>` : `<div class="jack-dots">${JACK_VERSES.map((_, i) => `<div class="jack-dot ${state.jackCompletedSteps.includes(i) ? 'done' : (i === step ? 'current' : 'locked')}">${i + 1}</div>`).join('')}</div><div class="jack-verse">${JACK_VERSES[step].replace(/\n/g, '<br>')}</div><button class="btn btn-success btn-sm btn-full" onclick="completeJackStep(${step})">✅ Сделал на одном выдохе${step === 8 ? ' • Завершить (+150 XP)' : ''}</button>`}</div>`
+    html: `<div class="card ${done ? 'done' : 'available'}"><div class="card-header"><div class="card-title">12. 🫁 Дом Джека</div><span class="badge ${done ? 'badge-done' : 'badge-xp'}">${done ? 'Выполнено' : step + '/9'}</span></div><p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">Читайте стихотворение на одном выдохе, проходя ступень за ступенью.</p>${done ? `<p style="font-size:.88rem;color:var(--muted)">Все 9 ступеней пройдены. <a href="#" onclick="resetJack();return false;" style="color:var(--accent)">Пройти заново</a></p>` : `<div class="jack-dots">${JACK_VERSES.map((_, i) => `<div class="jack-dot ${state.jackCompletedSteps.includes(i) ? 'done' : (i === step ? 'current' : 'locked')}">${i + 1}</div>`).join('')}</div><div class="jack-verse">${JACK_VERSES[step].replace(/\n/g, '<br>')}</div><button class="btn btn-success btn-sm btn-full" onclick="completeJackStep(${step})">✅ Сделал на одном выдохе${step === 8 ? ' • Завершить (+150 XP)' : ''}</button>`}</div>`
   });
-  items.sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+  // Порядок фиксирован: упражнения 1–11 и Дом Джека (12) в списке, затем скороговорки (13),
+  // а Бредогенерация (14) выводится отдельным блоком и всегда последней.
   box.innerHTML = items.map(i => i.html).join('');
+  if (lastBox) lastBox.innerHTML = lastItems.map(i => i.html).join('');
 }
 
 function fmt(s) {
@@ -148,8 +174,10 @@ const gymTimers = {};
 function toggleGymTimer(id, total) {
   if (gymTimers[id]) return;
   unlockAudio();
-  const btn = document.getElementById(`gtb_${id}`), disp = document.getElementById(`gt_${id}`);
-  if (btn) btn.style.display = 'none';
+  const btn = document.getElementById(`gtb_${id}`), disp = document.getElementById(`gt_${id}`), endBtn = document.getElementById(`gte_${id}`);
+  if (btn) btn.classList.add('hidden');
+  if (disp) { disp.textContent = fmt(total); disp.classList.remove('hidden'); }
+  if (endBtn) endBtn.classList.add('hidden');
   gymTimers[id] = { left: total };
   gymTimers[id].int = setInterval(() => {
     gymTimers[id].left--;
@@ -158,7 +186,8 @@ function toggleGymTimer(id, total) {
       clearInterval(gymTimers[id].int);
       gymTimers[id] = null;
       playBeepLoud();
-      if (disp) disp.style.display = 'none';
+      if (disp) disp.classList.add('hidden');
+      if (endBtn) endBtn.classList.remove('hidden');
     }
   }, 1000);
 }
@@ -200,18 +229,18 @@ function playBeepLoud() {
     unlockAudio();
     const ctx = sharedAudioCtx;
     if (!ctx) return;
-    // Три коротких бипа
-    [0, 0.4, 0.8].forEach(offset => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(880, ctx.currentTime + offset);
-      o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + offset + 0.15);
-      g.gain.setValueAtTime(0.6, ctx.currentTime + offset);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.4);
-      o.connect(g);
-      g.connect(ctx.destination);
-      o.start(ctx.currentTime + offset);
-      o.stop(ctx.currentTime + offset + 0.4);
-    });
+    // Один короткий громкий «пиу» в конце таймера
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    const t = ctx.currentTime;
+    o.type = 'sine';
+    o.frequency.setValueAtTime(1800, t);
+    o.frequency.exponentialRampToValueAtTime(600, t + 0.18);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.8, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(t);
+    o.stop(t + 0.22);
   } catch (e) {}
 }
