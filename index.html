@@ -50,15 +50,13 @@
     <div id="sec-gym" class="section">
       <div id="gymList"></div>
       <div class="twister-box" id="twisterBox">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <span class="badge">🗣️ Скороговорки дня</span>
-          <span id="twisterTimerDisplay" style="font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums">01:00</span>
-        </div>
+        <div style="margin-bottom:10px"><span class="badge">🗣️ Скороговорки дня</span></div>
         <ol class="twister-list" id="twisterList"></ol>
-        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div style="display:flex;justify-content:center;align-items:center;gap:14px;margin:14px 0 10px">
+          <span id="twisterTimerDisplay" style="font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;min-width:64px;text-align:center">01:00</span>
           <button class="btn btn-sm btn-start" id="twisterStartBtn" onclick="toggleTwisterTimer()">▶ Старт</button>
-          <button class="btn btn-success btn-sm" style="flex:1" id="twisterDoneBtn" onclick="completeTwister()">✅ Отработал чисто (+30 XP)</button>
         </div>
+        <button class="btn btn-success btn-sm btn-full" id="twisterDoneBtn" onclick="completeTwister()">✅ Отработал чисто (+30 XP)</button>
       </div>
     </div>
     <div id="sec-games" class="section">

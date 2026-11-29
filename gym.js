@@ -112,16 +112,16 @@ function renderGym() {
   GYM_EXERCISES.forEach(ex => {
     const done = state.completedGymIds.includes(ex.id);
     let extra = '';
-    if (ex.timer && !ex.improv) extra = `<div style="font-size:1.3rem;font-weight:800;margin-bottom:8px" id="gt_${ex.id}">${fmt(ex.timer)}</div>`;
+    if (ex.timer && !ex.improv) extra = '';
     if (ex.improv) {
       const topic = getRandomAbsurdTopic();
       extra = `<div style="font-size:1.3rem;font-weight:800;margin-bottom:8px" id="gt_${ex.id}">${fmt(ex.timer)}</div><div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-size:.9rem"><b style="color:var(--accent)">Тема:</b> ${topic}</div>`;
     }
-    if (ex.manner) extra = `<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-weight:600" id="mannerBox">${MANNER_WORDS[state.mannerIdx].join(', ')}</div><button class="btn btn-outline btn-sm" style="margin-bottom:8px" onclick="nextManner()">Другое ↻</button>`;
+    if (ex.manner) extra = `<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-weight:600" id="mannerBox">${MANNER_WORDS[state.mannerIdx].join(', ')}</div>`;
     if (ex.pencil) extra = `<div class="jack-verse" style="font-size:.85rem" id="pencilBox">${PENCIL_TEXTS[state.pencilIdx]}</div><button class="btn btn-outline btn-sm" style="margin-bottom:8px" onclick="nextPencil()">Другой текст ↻</button>`;
     let buttons = '';
     if (ex.timer) {
-      buttons = `<div class="btn-row"><button class="btn btn-sm btn-start" id="gtb_${ex.id}" onclick="toggleGymTimer(${ex.id},${ex.timer})" ${done ? 'disabled' : ''}>Старт</button><button class="btn btn-success btn-sm btn-do" ${done ? 'disabled' : ''} onclick="completeGym(${ex.id},${ex.xp})">${done ? '✅ Выполнено' : '✅ Сделал'}</button></div>`;
+      buttons = `<div class="timer-row"><span class="timer-disp" id="gt_${ex.id}">${fmt(ex.timer)}</span><button class="btn btn-sm btn-start" id="gtb_${ex.id}" onclick="toggleGymTimer(${ex.id},${ex.timer})" ${done ? 'disabled' : ''}>▶ Старт</button></div><button class="btn btn-success btn-sm btn-full" style="margin-top:8px" ${done ? 'disabled' : ''} onclick="completeGym(${ex.id},${ex.xp})">${done ? '✅ Выполнено' : '✅ Сделал'}</button>`;
     } else {
       buttons = `<button class="btn ${done ? 'btn-outline' : 'btn-success'} btn-sm btn-full" ${done ? 'disabled' : ''} onclick="completeGym(${ex.id},${ex.xp})">${done ? '✅ Выполнено' : '✅ Сделал'}</button>`;
     }
