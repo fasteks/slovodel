@@ -44,14 +44,14 @@ const GYM_EXERCISES = [
   { id: 3, cat: 'articulation', title: '2. Круговые движения языком', desc: 'Рот закрыт. По внешней поверхности зубов 10 раз по часовой и 10 против.', xp: 15 },
   { id: 2, cat: 'articulation', title: '3. Неспешный переход Q → X', desc: 'Плавно и четко произносите связку «Кью → Икс» 60 секунд.', xp: 15, timer: 60 },
   { id: 4, cat: 'breath', title: '4. Выдох с зевком «Ааа»', desc: 'Глубокий вдох, на выдохе зевок со звуком «Ааа», живот к хребту.', xp: 20, timer: 180 },
-  { id: 5, cat: 'breath', title: '5. Мычание «Ммм»', desc: 'Губы сомкнуты, зубы разомкнуты. Длинный выдох «Ммм» с вибрацией.', xp: 15, timer: 180 },
+  // 5 и 9 объединены: карандаш + мычание
+  { id: 5, cat: 'articulation', title: '5. Карандаш + Мычание', desc: 'Карандаш между зубов — читайте текст. Затем сброс «бр-бр» и чисто без карандаша, после чего 60 секунд мычать «Ммм» с вибрацией.', xp: 40, pencil: true, manner: true, timer: 60 },
   { id: 6, cat: 'breath', title: '6. Выдох «С» с улыбкой', desc: 'Широкая улыбка, плотный выдох «С-с-с» по 3–4 сек.', xp: 15, timer: 180 },
   { id: 7, cat: 'breath', title: '7. Толчки «Ф»', desc: 'Резкие короткие «Ф!», живот импульсом к хребту.', xp: 15, timer: 180 },
   { id: 8, cat: 'articulation', title: '8. Манерное выговаривание', desc: 'Театрально четко проговаривайте слова из набора.', xp: 20, manner: true },
   { id: 12, cat: 'breath', title: '9. Резонансное жужжание', desc: 'Жужжание на «н, л, м, жм, зм» с резонансом в груди.', xp: 20, timer: 180 },
-  { id: 13, cat: 'breath', title: '10. Язык наружу «ха-хэ»', desc: 'Язык высунут, звонко «ха-хэ» без шепота.', xp: 20 },
-  { id: 9, cat: 'articulation', title: '11. Текст с карандашом', desc: 'Карандаш между зубов, читать текст. Затем сброс «бр-бр» и чисто без карандаша.', xp: 25, pencil: true },
-  { id: 16, cat: 'improv', title: '14. Бредогенерация', desc: 'Активно жестикулируя, говорите на случайную абсурдную тему — без остановок, на ходу!', xp: 30, timer: 90, improv: true }
+  { id: 13, cat: 'breath', title: '10. Язык наружу «ха-хэ»', desc: 'Язык высунут, звонко «ха-хэ» без шепота.', xp: 20, timer: 90 },
+  { id: 16, cat: 'improv', title: '11. Бредогенерация', desc: 'Активно жестикулируя, говорите на случайную абсурдную тему — без остановок, на ходу!', xp: 30, timer: 90, improv: true }
 ];
 
 const PENCIL_TEXTS = [
@@ -170,23 +170,98 @@ const RANDOM_FACTS_FALLBACK = [
   "В японском языке есть слово «цундоку» — оно обозначает привычку покупать книги и складывать их стопками, так и не прочитав."
 ];
 
+// ─── Общий помощник «сегодня» и дневная ротация наборов ──────────────────────
+/** Returns current local date as YYYY-MM-DD */
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Deterministic, date-seeded subset selector.
+ * @param {Array} items  source array
+ * @param {number} count number of items to return
+ * @param {number} [offset=0] rotate the resulting order by this many positions
+ * @returns {Array} subset that changes each calendar day
+ */
+function getDailySet(items, count, offset) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  offset = offset || 0;
+  const dateKey = todayStr();
+  let seed = 0;
+  for (let i = 0; i < dateKey.length; i++) {
+    seed = (seed * 31 + dateKey.charCodeAt(i)) & 0x7fffffff;
+  }
+  const idx = items.map((_, i) => i);
+  for (let i = idx.length - 1; i > 0; i--) {
+    seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
+    const j = seed % (i + 1);
+    [idx[i], idx[j]] = [idx[j], idx[i]];
+  }
+  const rot = offset % idx.length;
+  const ordered = idx.slice(rot).concat(idx.slice(0, rot));
+  const n = Math.min(count || items.length, items.length);
+  return ordered.slice(0, n).map(i => items[i]);
+}
+
+// ─── XP / уровни / звания ────────────────────────────────────────────────────
+const XP_PER_LEVEL = 1000;
+
+// Реалистичная лестница званий: скромные стартовые титулы,
+// «мастерские» — только после длительной практики.
+const RANKS = [
+  { minLevel: 1, name: 'Новичок' },
+  { minLevel: 2, name: 'Ученик' },
+  { minLevel: 3, name: 'Практикант' },
+  { minLevel: 5, name: 'Уверенный голос' },
+  { minLevel: 8, name: 'Опытный рассказчик' },
+  { minLevel: 12, name: 'Мастер слова' },
+  { minLevel: 20, name: 'Наставник речи' }
+];
+
+function rankForLevel(lv) {
+  let name = RANKS[0].name;
+  for (const r of RANKS) { if (lv >= r.minLevel) name = r.name; }
+  return name;
+}
+
 const SAVE_KEY = 'slovodel_save_v19';
 
 const ACHIEVEMENTS = [
   { id: 'twister', name: 'Первая скороговорка', icon: '🗣️', cond: () => state.twisterDoneToday },
   { id: 'streak3', name: '3 дня подряд', icon: '🔥', cond: () => state.streak >= 3 },
-  { id: 'gym_all', name: 'Мастер Зала', icon: '🏋️', cond: () => state.completedGymIds.length >= 12 },
+  { id: 'gym_all', name: 'Мастер Зала', icon: '🏋️', cond: () => state.completedGymIds.length >= GYM_EXERCISES.length },
   { id: 'jack', name: 'Дом Джека', icon: '🫁', cond: () => state.jackFullCompleted },
   { id: 'rev5', name: 'Эрудит', icon: '🧠', cond: () => state.completedReverse.length >= 5 },
   { id: 'assoc3', name: 'Ассоциатор', icon: '💡', cond: () => state.completedAssoc.length >= 3 },
   { id: 'retell3', name: 'Пересказчик', icon: '📖', cond: () => state.completedRetell.length >= 3 },
-  { id: 'lvl5', name: '5-й уровень', icon: '⭐', cond: () => state.xp >= 400 }
+  { id: 'lvl5', name: '5-й уровень', icon: '⭐', cond: () => state.xp >= XP_PER_LEVEL * 4 }
 ];
+
+// Ленивые обёртки над getDailySet(): вычисляются в момент вызова,
+// поэтому корректно работают даже после того, как data_assoc.js
+// дополнил массив ASSOC_WORDS.
+function getDailyMannerWords(offset) {
+  const flat = [].concat.apply([], MANNER_WORDS);
+  return getDailySet(flat, 5, offset || 0);
+}
+
+function mannerPoolSize() {
+  return [].concat.apply([], MANNER_WORDS).length;
+}
+
+function getDailyAssocWords(offset) {
+  return getDailySet(ASSOC_WORDS, 5, offset || 0);
+}
+
+function assocPoolSize() {
+  return ASSOC_WORDS.length;
+}
 
 const AVATARS = [
   { xp: 0, icon: '🥚', name: 'Новичок' },
-  { xp: 100, icon: '🐣', name: 'Птенец' },
-  { xp: 300, icon: '🐥', name: 'Ученик' },
-  { xp: 600, icon: '🦅', name: 'Оратор' },
-  { xp: 1000, icon: '🐉', name: 'Виртуоз' }
+  { xp: 1000, icon: '🐣', name: 'Ученик' },
+  { xp: 3000, icon: '🐥', name: 'Практикант' },
+  { xp: 6000, icon: '🦅', name: 'Опытный' },
+  { xp: 12000, icon: '🐉', name: 'Мастер' }
 ];

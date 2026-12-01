@@ -1,7 +1,7 @@
 let state = {
   xp: 0, streak: 1, lastActiveDate: new Date().toDateString(),
   twisterIndex: 0, twisterDoneToday: false,
-  jackCompletedSteps: [], jackFullCompleted: false,
+  jackCompletedSteps: [], jackFullCompleted: false, jackDate: null,
   completedGymIds: [], completedReverse: [], completedAssoc: [], completedRetell: [], completedCroc: [], completedFacts: [],
   improvDoneToday: false, letterStoryDoneToday: false, dailyBonusGiven: false,
   assocIndex: 0, crocIndex: 0, activeTab: 'home', gameSub: 'reverse',
@@ -14,7 +14,16 @@ let state = {
 function loadState() {
   const saved = localStorage.getItem(SAVE_KEY);
   if (saved) { try { state = { ...state, ...JSON.parse(saved) }; } catch (e) { } }
+  // Back-compat defaults for newer fields
+  if (!Array.isArray(state.jackCompletedSteps)) state.jackCompletedSteps = [];
+  if (typeof state.jackDate === 'undefined') state.jackDate = null;
+  if (typeof state.xp !== 'number' || isNaN(state.xp)) state.xp = 0;
+  if (!Array.isArray(state.completedGymIds)) state.completedGymIds = [];
+  // Drop ids of exercises that no longer exist (e.g. merged exercise 9 -> 5)
+  const validGymIds = GYM_EXERCISES.map(e => e.id);
+  state.completedGymIds = state.completedGymIds.filter(id => validGymIds.includes(id));
   const today = new Date().toDateString();
+  const todayKey = todayStr();
   if (state.lastActiveDate !== today) {
     state.twisterDoneToday = false;
     state.improvDoneToday = false;
@@ -26,6 +35,13 @@ function loadState() {
     state.streak += 1;
     saveState();
   }
+  // Jack's House: reset steps if last completion was on a previous calendar day
+  if (state.jackDate !== todayKey) {
+    state.jackCompletedSteps = [];
+    state.jackFullCompleted = false;
+    state.jackDate = todayKey;
+    saveState();
+  }
 }
 
 function saveState() {
@@ -34,8 +50,8 @@ function saveState() {
 }
 
 function addXP(base, l) {
-  const lvl = Math.max(1, Math.floor(state.xp / 500) + 1);
-  const factor = 1 + 0.1 * (lvl - 1);
+  const lvl = Math.max(1, Math.floor(state.xp / XP_PER_LEVEL) + 1);
+  const factor = 1 + 0.05 * (lvl - 1);
   const a = Math.round(base * factor);
   state.xp += a;
   saveState();
@@ -83,11 +99,10 @@ function playBeep() {
 }
 
 function updateHeader() {
-  const lv = Math.floor(state.xp / 100) + 1, cur = state.xp % 100;
-  const r = ["Тихий Наблюдатель", "Ученик Слова", "Уверенный Собеседник", "Мастер Дикции", "Мастер Резонанса", "Виртуоз Речи"];
-  document.getElementById('rankLabel').textContent = `Ур. ${lv} • ${r[Math.min(lv - 1, r.length - 1)]}`;
-  document.getElementById('xpText').textContent = `${cur} / 100 XP (Всего: ${state.xp})`;
-  document.getElementById('xpBar').style.width = `${cur}%`;
+  const lv = Math.floor(state.xp / XP_PER_LEVEL) + 1, cur = state.xp % XP_PER_LEVEL;
+  document.getElementById('rankLabel').textContent = `Ур. ${lv} • ${rankForLevel(lv)}`;
+  document.getElementById('xpText').textContent = `${cur} / ${XP_PER_LEVEL} XP (Всего: ${state.xp})`;
+  document.getElementById('xpBar').style.width = `${(cur / XP_PER_LEVEL) * 100}%`;
   document.getElementById('streakBadge').textContent = `🔥 ${state.streak} дн.`;
   let currentAv = AVATARS[0];
   for (let av of AVATARS) { if (state.xp >= av.xp) currentAv = av; }

@@ -139,8 +139,11 @@ function renderGym() {
       const topic = getRandomAbsurdTopic();
       extra = `<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-size:.9rem"><b style="color:var(--accent)">Тема:</b> ${topic}</div>`;
     }
-    if (ex.manner) extra = `<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-weight:600" id="mannerBox">${MANNER_WORDS[state.mannerIdx].join(', ')}</div>`;
-    if (ex.pencil) extra = `<div class="jack-verse" style="font-size:.85rem" id="pencilBox">${PENCIL_TEXTS[state.pencilIdx]}</div>`;
+    if (ex.pencil) extra += `<div class="jack-verse" style="font-size:.85rem" id="pencilBox">${PENCIL_TEXTS[state.pencilIdx]}</div>`;
+    if (ex.manner) {
+      const dailyWords = getDailyMannerWords(state.mannerIdx);
+      extra += `<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-weight:600" id="mannerBox">${dailyWords.join(', ')}</div>`;
+    }
     let buttons = '';
     if (ex.timer) {
       buttons = `<div class="timer-row"><span class="timer-disp hidden" id="gt_${ex.id}">${fmt(ex.timer)}</span></div><div class="btn-row-half"><button class="btn btn-sm btn-start" id="gtb_${ex.id}" onclick="toggleGymTimer(${ex.id},${ex.timer})" ${done ? 'disabled' : ''}>▶ Старт</button><button class="btn btn-success btn-sm" ${done ? 'disabled' : ''} onclick="completeGym(${ex.id},${ex.xp})">${done ? '✅ Выполнено' : '✅ Сделал'}</button><button class="btn btn-sm btn-outline hidden" id="gte_${ex.id}" disabled>Конец</button></div>`;
@@ -159,8 +162,10 @@ function renderGym() {
     done,
     html: `<div class="card ${done ? 'done' : 'available'}"><div class="card-header"><div class="card-title">12. 🫁 Дом Джека</div><span class="badge ${done ? 'badge-done' : 'badge-xp'}">${done ? 'Выполнено' : step + '/9'}</span></div><p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">Читайте стихотворение на одном выдохе, проходя ступень за ступенью.</p>${done ? `<p style="font-size:.88rem;color:var(--muted)">Все 9 ступеней пройдены. <a href="#" onclick="resetJack();return false;" style="color:var(--accent)">Пройти заново</a></p>` : `<div class="jack-dots">${JACK_VERSES.map((_, i) => `<div class="jack-dot ${state.jackCompletedSteps.includes(i) ? 'done' : (i === step ? 'current' : 'locked')}">${i + 1}</div>`).join('')}</div><div class="jack-verse">${JACK_VERSES[step].replace(/\n/g, '<br>')}</div><button class="btn btn-success btn-sm btn-full" onclick="completeJackStep(${step})">✅ Сделал на одном выдохе${step === 8 ? ' • Завершить (+150 XP)' : ''}</button>`}</div>`
   });
-  // Порядок фиксирован: упражнения 1–11 и Дом Джека (12) в списке, затем скороговорки (13),
-  // а Бредогенерация (14) выводится отдельным блоком и всегда последней.
+  // Выполненные задания «тонут» в конец своего блока, невыполненные — сверху.
+  const sinkDone = (a, b) => (a.done === b.done ? 0 : (a.done ? 1 : -1));
+  items.sort(sinkDone);
+  lastItems.sort(sinkDone);
   box.innerHTML = items.map(i => i.html).join('');
   if (lastBox) lastBox.innerHTML = lastItems.map(i => i.html).join('');
 }
@@ -192,7 +197,7 @@ function toggleGymTimer(id, total) {
   }, 1000);
 }
 
-function nextManner() { state.mannerIdx = (state.mannerIdx + 1) % MANNER_WORDS.length; saveState(); renderGym(); }
+function nextManner() { state.mannerIdx = (state.mannerIdx + 1) % Math.max(1, mannerPoolSize()); saveState(); renderGym(); }
 function nextPencil() { state.pencilIdx = (state.pencilIdx + 1) % PENCIL_TEXTS.length; saveState(); renderGym(); }
 
 function completeGym(id, xp) {
@@ -212,6 +217,7 @@ function completeJackStep(idx) {
   state.jackCompletedSteps.push(idx);
   if (idx === JACK_VERSES.length - 1) {
     state.jackFullCompleted = true;
+    state.jackDate = todayStr();
     addXP(150, 'Дом Джека!');
   } else {
     saveState();
@@ -221,7 +227,7 @@ function completeJackStep(idx) {
   renderDailySummary();
 }
 
-function resetJack() { state.jackCompletedSteps = []; state.jackFullCompleted = false; saveState(); renderGym(); }
+function resetJack() { state.jackCompletedSteps = []; state.jackFullCompleted = false; state.jackDate = todayStr(); saveState(); renderGym(); }
 
 // ─── Громкий бип при завершении таймера ──────────────────────────────────────
 function playBeepLoud() {

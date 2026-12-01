@@ -197,25 +197,31 @@ function updateAssocCount() {
   if (n < 3) c.textContent = `${n} / 3 (мин.)`; else c.textContent = `${n} / 10 (готово)`;
 }
 
+function getCurrentAssocWord() {
+  const set = getDailyAssocWords(state.assocIndex);
+  if (!set.length) return { word: '—', def: '', syn: [] };
+  return set[0];
+}
+
 function renderAssoc() {
-  const w = ASSOC_WORDS[state.assocIndex];
+  const w = getCurrentAssocWord();
   document.getElementById('assocWord').textContent = w.word;
   renderAssocGrid();
   updateAssocCount();
   document.getElementById('assocSynList').style.display = 'none';
 }
 
-function nextAssoc() { state.assocIndex = (state.assocIndex + 1) % ASSOC_WORDS.length; saveState(); renderAssoc(); }
+function nextAssoc() { state.assocIndex = (state.assocIndex + 1) % Math.max(1, assocPoolSize()); saveState(); renderAssoc(); }
 
 function showAssocSynonyms() {
-  const w = ASSOC_WORDS[state.assocIndex];
+  const w = getCurrentAssocWord();
   const list = document.getElementById('assocSynList');
   list.innerHTML = `<b>Синонимы:</b> ${w.syn.join(', ')}<br><br><b>Определение:</b> ${w.def}`;
   list.style.display = 'block';
 }
 
 function submitAssoc() {
-  const w = ASSOC_WORDS[state.assocIndex];
+  const w = getCurrentAssocWord();
   const words = [];
   for (let i = 0; i < 10; i++) {
     const val = document.getElementById(`assoc_${i}`).value.trim().toLowerCase();
