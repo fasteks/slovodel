@@ -3,7 +3,7 @@ let state = {
   twisterIndex: 0, twisterDoneToday: false,
   jackCompletedSteps: [], jackFullCompleted: false, jackDate: null,
   completedGymIds: [], completedReverse: [], completedAssoc: [], completedRetell: [], completedCroc: [], completedFacts: [],
-  improvDoneToday: false, letterStoryDoneToday: false, dailyBonusGiven: false,
+  improvDoneToday: false, letterStoryDoneToday: false, letterToday: null, dailyBonusGiven: false,
   assocIndex: 0, crocIndex: 0, activeTab: 'home', gameSub: 'reverse',
   mannerIdx: 0, pencilIdx: 0,
   retellIndex: 0, seenRetell: [],
@@ -28,9 +28,11 @@ function loadState() {
     state.twisterDoneToday = false;
     state.improvDoneToday = false;
     state.letterStoryDoneToday = false;
+    state.letterToday = null; // новая буква дня
     state.dailyBonusGiven = false;
     state.twisterIndex = (state.twisterIndex + 1) % TWISTERS.length;
     state.completedGymIds = [];
+    state.pencilIdx = (state.pencilIdx + 1) % PENCIL_TEXTS.length; // новый текст с карандашом
     state.lastActiveDate = today;
     state.streak += 1;
     saveState();

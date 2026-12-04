@@ -52,6 +52,29 @@ async function loadNextReverse() {
   }
 }
 
+// Дополнительная информация без дублирования названия статьи
+function getReverseExtraInfo() {
+  const title = state.currentWikiTitle || '';
+  const extract = state.currentWikiExtract || '';
+  const found = WIKI_FALLBACKS.find(w => w.title.toLowerCase() === title.toLowerCase());
+
+  const parts = [];
+  if (found && found.hint) parts.push('💡 ' + found.hint);
+
+  if (extract) {
+    const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let extra = extract
+      .replace(new RegExp(esc, 'gi'), ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[\s—:,\-–]+/, '')
+      .trim();
+    if (extra && extra.toLowerCase() !== title.toLowerCase() && extra.length > 3) {
+      parts.push('📖 ' + extra);
+    }
+  }
+  return parts.join('\n\n');
+}
+
 function checkReverse() {
   const v = document.getElementById('revInput').value.trim().toLowerCase();
   const fb = document.getElementById('revFeedback');
@@ -60,7 +83,7 @@ function checkReverse() {
   if (v === state.currentWikiTitle.toLowerCase() || state.currentWikiTitle.toLowerCase().includes(v)) {
     fb.style.color = 'var(--success)';
     fb.textContent = `✅ Верно! ${state.currentWikiTitle}`;
-    document.getElementById('revDefinition').textContent = state.currentWikiExtract;
+    document.getElementById('revDefinition').textContent = getReverseExtraInfo();
 
     if (!state.completedReverse.includes(state.currentWikiTitle)) {
       state.completedReverse.push(state.currentWikiTitle);
@@ -150,7 +173,7 @@ function showRevAnswer() {
   if (!state.currentWikiTitle) return;
   document.getElementById('revFeedback').style.color = 'var(--warning)';
   document.getElementById('revFeedback').textContent = `Ответ: ${state.currentWikiTitle}`;
-  document.getElementById('revDefinition').textContent = state.currentWikiExtract;
+  document.getElementById('revDefinition').textContent = getReverseExtraInfo();
   document.getElementById('revCheckBtn').style.display = 'none';
 }
 
@@ -209,6 +232,12 @@ function renderAssoc() {
   renderAssocGrid();
   updateAssocCount();
   document.getElementById('assocSynList').style.display = 'none';
+  const btn = document.getElementById('assocSubmitBtn');
+  if (btn) {
+    const done = state.completedAssoc.includes(w.word);
+    btn.disabled = done;
+    btn.textContent = done ? '✅ Проверено' : 'Проверить';
+  }
 }
 
 function nextAssoc() { state.assocIndex = (state.assocIndex + 1) % Math.max(1, assocPoolSize()); saveState(); renderAssoc(); }
@@ -222,6 +251,9 @@ function showAssocSynonyms() {
 
 function submitAssoc() {
   const w = getCurrentAssocWord();
+  // Проверка доступна только один раз к каждому слову
+  if (state.completedAssoc.includes(w.word)) { showToast('Это слово уже проверено', true); return; }
+
   const words = [];
   for (let i = 0; i < 10; i++) {
     const val = document.getElementById(`assoc_${i}`).value.trim().toLowerCase();
@@ -238,23 +270,51 @@ function submitAssoc() {
   const list = document.getElementById('assocSynList');
   list.innerHTML += `<br><br><b>Ваш результат:</b> Совпало ${matches} из ${words.length}.`;
 
+  state.completedAssoc.push(w.word);
+  const btn = document.getElementById('assocSubmitBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '✅ Проверено'; }
+
   if (matches >= 2) {
     addXP(30, 'Отлично!'); showToast('✅ Отлично! Вы хорошо знаете синонимы.', false);
   } else {
     addXP(15, 'Неплохо!'); showToast('👍 Хорошо, но есть куда расти.', false);
   }
+  saveState();
 }
 
 // --- БУКВА ---
+const LETTER_ALPHABET = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ";
+
+// Буква дня: определяется датой, поэтому каждый день новая
+function getDailyLetter() {
+  const d = new Date();
+  const start = new Date(d.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((d - start) / 86400000);
+  return LETTER_ALPHABET[dayOfYear % LETTER_ALPHABET.length];
+}
+
+let currentLetter = null;
+
 function renderLetter() {
+  const tile = document.getElementById('targetLetter');
+  if (tile && (!currentLetter || !tile.textContent)) {
+    currentLetter = state.letterToday || getDailyLetter();
+    tile.textContent = currentLetter;
+  }
   const b = document.getElementById('letterSubmitBtn');
   if (state.letterStoryDoneToday) { b.textContent = '✅ Выполнено сегодня'; b.disabled = true; } else { b.textContent = '✅ Выполнил вслух (+35 XP)'; b.disabled = false; }
 }
 
 function randomLetter() {
   if (state.letterStoryDoneToday) return;
-  const l = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ"[Math.floor(Math.random() * 30)];
-  document.getElementById('targetLetter').textContent = l;
+  const tile = document.getElementById('targetLetter');
+  const prev = tile.textContent;
+  const idx = LETTER_ALPHABET.indexOf(prev);
+  const next = LETTER_ALPHABET[(idx + 1) % LETTER_ALPHABET.length];
+  currentLetter = next;
+  state.letterToday = next;
+  saveState();
+  tile.textContent = next;
 }
 
 function submitLetterStory() {
@@ -317,9 +377,13 @@ function renderCroc() {
   const disp = document.getElementById('crocTimer');
   const btn = document.getElementById('crocStartBtn');
   const endBtn = document.getElementById('crocEndBtn');
+  const doneBtn = document.getElementById('crocDoneBtn');
   if (disp) { disp.textContent = '01:00'; disp.classList.add('hidden'); }
   if (btn) { btn.textContent = 'Старт'; btn.classList.remove('hidden'); }
   if (endBtn) endBtn.classList.add('hidden');
+  // Кнопка «Объяснил» доступна только один раз к каждому слову
+  const done = state.completedCroc.includes(word);
+  if (doneBtn) { doneBtn.disabled = done; doneBtn.textContent = done ? '✅ Объяснено' : '✅ Объяснил'; }
   crocSeconds = 60;
   if (crocInt) { clearInterval(crocInt); crocInt = null; }
 }
@@ -346,7 +410,15 @@ function toggleCrocTimer() {
 }
 
 function nextCroc() { state.crocIndex = (state.crocIndex + 1) % CROC_CARDS.length; saveState(); renderCroc(); }
-function completeCroc() { addXP(25, 'Крокодил'); nextCroc(); }
+function completeCroc() {
+  const word = CROC_CARDS[state.crocIndex];
+  // Объяснил доступно только один раз к каждому слову
+  if (state.completedCroc.includes(word)) { showToast('Это слово уже засчитано', true); return; }
+  state.completedCroc.push(word);
+  addXP(25, 'Крокодил');
+  saveState();
+  nextCroc();
+}
 
 function startMic(targetId, btn) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

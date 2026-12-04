@@ -52,6 +52,13 @@ function getDailyTwisters() {
   localStorage.setItem('slovodel_daily_twisters', JSON.stringify({ date: today, list: dailyTwisters }));
 }
 
+// Карточка скороговорок (13) рендерится внутри общего списка зала,
+// чтобы сортироваться вместе с остальными упражнениями, а не висеть в конце.
+function buildTwisterCard() {
+  const done = state.twisterDoneToday;
+  return `<div class="card ${done ? 'done' : 'available'}" id="twisterBox"><div class="card-header"><div class="card-title">13. Скороговорки дня</div><span class="badge ${done ? 'badge-done' : 'badge-xp'}" id="twisterBadge">${done ? 'Выполнено' : '+30 XP'}</span></div><p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">Произнесите каждую скороговорку чётко, без запинок и на одном выдохе.</p><ol class="twister-list" id="twisterList"></ol><div class="timer-row"><span id="twisterTimerDisplay" class="timer-disp hidden">01:00</span></div><div class="btn-row-half"><button class="btn btn-sm btn-start" id="twisterStartBtn" onclick="toggleTwisterTimer()" ${done ? 'disabled' : ''}>▶ Старт</button><button class="btn btn-success btn-sm" id="twisterDoneBtn" onclick="completeTwister()" ${done ? 'disabled' : ''}>${done ? '✅ Выполнено' : '✅ Сделал'}</button><button class="btn btn-sm btn-outline hidden" id="twisterEndBtn" disabled>Конец</button></div></div>`;
+}
+
 function renderTwister() {
   getDailyTwisters();
   const list = document.getElementById('twisterList');
@@ -61,9 +68,12 @@ function renderTwister() {
   const disp = document.getElementById('twisterTimerDisplay');
   const btn = document.getElementById('twisterStartBtn');
   const endBtn = document.getElementById('twisterEndBtn');
-  if (disp) disp.classList.add('hidden');
-  if (btn) btn.classList.remove('hidden');
-  if (endBtn) endBtn.classList.add('hidden');
+  // Не сбрасываем вид таймера, если он сейчас идёт (пере-рендер не должен его ломать).
+  if (!twisterTimerInt) {
+    if (disp) disp.classList.add('hidden');
+    if (btn) btn.classList.remove('hidden');
+    if (endBtn) endBtn.classList.add('hidden');
+  }
 
   const b = document.getElementById('twisterDoneBtn');
   if (b) {
@@ -86,26 +96,35 @@ function renderTwister() {
 let twisterTimerInt = null;
 let twisterLeft = 60;
 
-function toggleTwisterTimer() {
-  if (twisterTimerInt) return;
-  unlockAudio();
-  twisterLeft = 60;
+// Показывает идущий таймер на актуальных (пере-созданных) DOM-узлах.
+function restoreTwisterVisual() {
   const disp = document.getElementById('twisterTimerDisplay');
   const btn = document.getElementById('twisterStartBtn');
   const endBtn = document.getElementById('twisterEndBtn');
   if (btn) btn.classList.add('hidden');
   if (disp) { disp.textContent = fmt(twisterLeft); disp.classList.remove('hidden'); }
   if (endBtn) endBtn.classList.add('hidden');
+}
 
+function toggleTwisterTimer() {
+  if (twisterTimerInt) return;
+  unlockAudio();
+  twisterLeft = 60;
+  restoreTwisterVisual();
+  // Всегда ищем элементы заново на каждом тике — карточка может пере-рендериться,
+  // и сохранённые ссылки станут «мёртвыми».
   twisterTimerInt = setInterval(() => {
     twisterLeft--;
+    const disp = document.getElementById('twisterTimerDisplay');
     if (disp) disp.textContent = fmt(twisterLeft);
     if (twisterLeft <= 0) {
       clearInterval(twisterTimerInt);
       twisterTimerInt = null;
       playBeepLoud();
-      if (disp) disp.classList.add('hidden');
-      if (endBtn) endBtn.classList.remove('hidden');
+      const d = document.getElementById('twisterTimerDisplay');
+      const e = document.getElementById('twisterEndBtn');
+      if (d) d.classList.add('hidden');
+      if (e) e.classList.remove('hidden');
     }
   }, 1000);
 }
@@ -115,7 +134,7 @@ function completeTwister() {
   if (twisterTimerInt) { clearInterval(twisterTimerInt); twisterTimerInt = null; }
   state.twisterDoneToday = true;
   addXP(30, 'Скороговорки');
-  renderTwister();
+  renderGym();
   renderDailySummary();
 }
 
@@ -128,13 +147,11 @@ function getRandomAbsurdTopic() {
 
 function renderGym() {
   const box = document.getElementById('gymList');
-  const lastBox = document.getElementById('gymLast');
+  if (!box) return;
   const items = [];
-  const lastItems = [];
   GYM_EXERCISES.forEach(ex => {
     const done = state.completedGymIds.includes(ex.id);
     let extra = '';
-    if (ex.timer && !ex.improv) extra = '';
     if (ex.improv) {
       const topic = getRandomAbsurdTopic();
       extra = `<div style="background:#0b1120;padding:10px;border-radius:10px;margin-bottom:8px;font-size:.9rem"><b style="color:var(--accent)">Тема:</b> ${topic}</div>`;
@@ -151,23 +168,22 @@ function renderGym() {
       buttons = `<button class="btn ${done ? 'btn-outline' : 'btn-success'} btn-sm btn-full" ${done ? 'disabled' : ''} onclick="completeGym(${ex.id},${ex.xp})">${done ? '✅ Выполнено' : '✅ Сделал'}</button>`;
     }
     const html = `<div class="card ${done ? 'done' : 'available'}"><div class="card-header"><div class="card-title">${ex.title}</div><span class="badge ${done ? 'badge-done' : 'badge-xp'}">${done ? 'Выполнено' : '+' + ex.xp + ' XP'}</span></div><p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">${ex.desc}</p>${extra}${buttons}</div>`;
-    if (ex.improv) {
-      lastItems.push({ done, html });
-    } else {
-      items.push({ done, html });
-    }
+    items.push({ done, html });
   });
   const done = state.jackFullCompleted, step = state.jackCompletedSteps.length;
   items.push({
     done,
     html: `<div class="card ${done ? 'done' : 'available'}"><div class="card-header"><div class="card-title">12. 🫁 Дом Джека</div><span class="badge ${done ? 'badge-done' : 'badge-xp'}">${done ? 'Выполнено' : step + '/9'}</span></div><p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">Читайте стихотворение на одном выдохе, проходя ступень за ступенью.</p>${done ? `<p style="font-size:.88rem;color:var(--muted)">Все 9 ступеней пройдены. <a href="#" onclick="resetJack();return false;" style="color:var(--accent)">Пройти заново</a></p>` : `<div class="jack-dots">${JACK_VERSES.map((_, i) => `<div class="jack-dot ${state.jackCompletedSteps.includes(i) ? 'done' : (i === step ? 'current' : 'locked')}">${i + 1}</div>`).join('')}</div><div class="jack-verse">${JACK_VERSES[step].replace(/\n/g, '<br>')}</div><button class="btn btn-success btn-sm btn-full" onclick="completeJackStep(${step})">✅ Сделал на одном выдохе${step === 8 ? ' • Завершить (+150 XP)' : ''}</button>`}</div>`
   });
-  // Выполненные задания «тонут» в конец своего блока, невыполненные — сверху.
+  // Скороговорки (13) — часть общего списка, сортируется наравне с остальными.
+  items.push({ done: state.twisterDoneToday, html: buildTwisterCard() });
+  // Выполненные задания «тонут» в конец, невыполненные — сверху.
   const sinkDone = (a, b) => (a.done === b.done ? 0 : (a.done ? 1 : -1));
   items.sort(sinkDone);
-  lastItems.sort(sinkDone);
   box.innerHTML = items.map(i => i.html).join('');
-  if (lastBox) lastBox.innerHTML = lastItems.map(i => i.html).join('');
+  // Восстанавливаем визуал уже запущенных таймеров на новых DOM-узлах.
+  Object.keys(gymTimers).forEach(id => { if (gymTimers[id] && gymTimers[id].left > 0) restoreGymTimerVisual(id); });
+  renderTwister();
 }
 
 function fmt(s) {
@@ -176,23 +192,38 @@ function fmt(s) {
 
 const gymTimers = {};
 
+// Отображает идущий таймер упражнения на актуальных DOM-узлах (после пере-рендера).
+function restoreGymTimerVisual(id) {
+  if (!gymTimers[id]) return;
+  const btn = document.getElementById(`gtb_${id}`);
+  const disp = document.getElementById(`gt_${id}`);
+  const endBtn = document.getElementById(`gte_${id}`);
+  if (btn) btn.classList.add('hidden');
+  if (disp) { disp.textContent = fmt(gymTimers[id].left); disp.classList.remove('hidden'); }
+  if (endBtn) endBtn.classList.add('hidden');
+}
+
 function toggleGymTimer(id, total) {
   if (gymTimers[id]) return;
   unlockAudio();
-  const btn = document.getElementById(`gtb_${id}`), disp = document.getElementById(`gt_${id}`), endBtn = document.getElementById(`gte_${id}`);
-  if (btn) btn.classList.add('hidden');
-  if (disp) { disp.textContent = fmt(total); disp.classList.remove('hidden'); }
-  if (endBtn) endBtn.classList.add('hidden');
   gymTimers[id] = { left: total };
+  restoreGymTimerVisual(id);
+  // Элементы ищем заново на каждом тике: при пере-рендере списка старые ссылки
+  // указывают на удалённые узлы, из-за чего таймер «замирал» и кнопка не работала.
   gymTimers[id].int = setInterval(() => {
-    gymTimers[id].left--;
-    if (disp) disp.textContent = fmt(gymTimers[id].left);
-    if (gymTimers[id].left <= 0) {
-      clearInterval(gymTimers[id].int);
+    const t = gymTimers[id];
+    if (!t) return;
+    t.left--;
+    const disp = document.getElementById(`gt_${id}`);
+    if (disp) disp.textContent = fmt(t.left);
+    if (t.left <= 0) {
+      clearInterval(t.int);
       gymTimers[id] = null;
       playBeepLoud();
-      if (disp) disp.classList.add('hidden');
-      if (endBtn) endBtn.classList.remove('hidden');
+      const d = document.getElementById(`gt_${id}`);
+      const e = document.getElementById(`gte_${id}`);
+      if (d) d.classList.add('hidden');
+      if (e) e.classList.remove('hidden');
     }
   }, 1000);
 }

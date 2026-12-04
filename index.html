@@ -3,7 +3,7 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta charset="UTF-8">
-  <title>СловоДел RPG v19</title>
+  <title>СловоДел</title>
   <meta name="theme-color" content="#0f172a">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -11,7 +11,7 @@
   <div id="toast" class="toast">+50 XP!</div>
   <div class="header">
     <div class="top-row">
-      <div class="app-title">🎙️ СловоДел RPG v19 <span style="font-size:0.75rem;background:var(--success);color:#000;padding:2px 8px;border-radius:12px;vertical-align:middle;font-weight:700;">PRO v19</span></div>
+      <div class="app-title">🎙️ СловоДел</div>
       <div class="streak-badge" id="streakBadge">🔥 0 дн.</div>
     </div>
     <div class="xp-container">
@@ -49,20 +49,6 @@
     </div>
     <div id="sec-gym" class="section">
       <div id="gymList"></div>
-      <div class="card available" id="twisterBox">
-        <div class="card-header"><div class="card-title">13. Скороговорки дня</div><span class="badge badge-xp" id="twisterBadge">+30 XP</span></div>
-        <p style="font-size:.88rem;color:var(--muted);margin-bottom:10px">Произнесите каждую скороговорку чётко, без запинок и на одном выдохе.</p>
-        <ol class="twister-list" id="twisterList"></ol>
-        <div class="timer-row">
-          <span id="twisterTimerDisplay" class="timer-disp hidden">01:00</span>
-        </div>
-        <div class="btn-row-half">
-          <button class="btn btn-sm btn-start" id="twisterStartBtn" onclick="toggleTwisterTimer()">▶ Старт</button>
-          <button class="btn btn-success btn-sm" id="twisterDoneBtn" onclick="completeTwister()">✅ Сделал</button>
-          <button class="btn btn-sm btn-outline hidden" id="twisterEndBtn" disabled>Конец</button>
-        </div>
-      </div>
-      <div id="gymLast"></div>
     </div>
     <div id="sec-games" class="section">
       <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap">
