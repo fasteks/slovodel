@@ -309,8 +309,17 @@ function randomLetter() {
   if (state.letterStoryDoneToday) return;
   const tile = document.getElementById('targetLetter');
   const prev = tile.textContent;
-  const idx = LETTER_ALPHABET.indexOf(prev);
-  const next = LETTER_ALPHABET[(idx + 1) % LETTER_ALPHABET.length];
+  if (LETTER_ALPHABET.length <= 1) return; // нечего менять
+  // Случайная буква, не совпадающая с текущей (не по алфавиту)
+  let next = prev, attempts = 0;
+  do {
+    next = LETTER_ALPHABET[Math.floor(Math.random() * LETTER_ALPHABET.length)];
+    attempts++;
+  } while (next === prev && attempts < 50);
+  if (next === prev) {
+    // Крайний случай: сдвигаем на одну, если ГСЧ не смог выбрать другую
+    next = LETTER_ALPHABET[(LETTER_ALPHABET.indexOf(prev) + 1) % LETTER_ALPHABET.length];
+  }
   currentLetter = next;
   state.letterToday = next;
   saveState();
@@ -368,11 +377,44 @@ function completeRetell() {
 
 // --- КРОКОДИЛ ---
 let crocSeconds = 60, crocInt = null;
+let lastNameTaboo = '';
+
+// Пул слов-табу для объяснения; последний набор не должен повторяться
+const CROC_TABOO_POOL = [
+  "слово", "объяснять", "понятие", "называется", "это", "значит",
+  "предмет", "вещь", "действие", "термин", "определение", "описание",
+  "объект", "синоним", "ассоциация", "профессия", "прибор", "чувство",
+  "состояние", "занятие", "название", "характеристика", "существо"
+];
+
+function buildCrocTaboo(word) {
+  // Связанный с текущим словом запрет: его первые буквы
+  const related = word.substring(0, Math.min(3, word.length)) + "...";
+  let taboo;
+  let attempts = 0;
+  do {
+    // Пул без самого загаданного слова
+    const pool = CROC_TABOO_POOL.filter(w => w.toLowerCase() !== word.toLowerCase());
+    // Перемешивание Фишера–Йетса
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    taboo = [related, ...pool.slice(0, 3)];
+    attempts++;
+  } while (taboo.join('|') === lastNameTaboo && attempts < 20);
+  // Гарантия различия с предыдущим набором даже при малом пуле
+  if (taboo.join('|') === lastNameTaboo && CROC_TABOO_POOL.length > 3) {
+    taboo = [related, ...CROC_TABOO_POOL.slice(0, 3)];
+  }
+  lastNameTaboo = taboo.join('|');
+  return taboo;
+}
 
 function renderCroc() {
   const word = CROC_CARDS[state.crocIndex];
   document.getElementById('crocWord').textContent = word;
-  const taboo = [word.substring(0, 3) + "...", "слово", "объяснять", "понятие"];
+  const taboo = buildCrocTaboo(word);
   document.getElementById('crocTaboo').textContent = `🚫 ${taboo.join(', ')}`;
   const disp = document.getElementById('crocTimer');
   const btn = document.getElementById('crocStartBtn');
